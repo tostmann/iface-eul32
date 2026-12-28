@@ -1,0 +1,151 @@
+# Guide
+
+*[Deutsch](anleitung.md)*
+
+1. [The gateway](#1-the-gateway)
+2. [Adding devices](#2-adding-devices)
+3. [What the devices show](#3-what-the-devices-show)
+4. [Settings](#4-settings)
+5. [Exchanging a device or the gateway](#5-exchanging-a-device-or-the-gateway)
+6. [Backup, update, removal](#6-backup-update-removal)
+7. [If something does not work](#7-if-something-does-not-work)
+8. [Limits](#8-limits)
+
+What stands in “quotation marks” here is a word on the settings page. You find that page in openccu-lite under *Addons*, at “EnOcean”. Every account can look at it, only an administrator can change something.
+
+## 1. The gateway
+
+The add-on works with EnOcean gateways for 868 MHz that speak ESP3, the serial protocol of EnOcean's TCM modules, at 57600 baud:
+
+| Gateway | Where it is | What to enter as “Serial port or TCP address” |
+|---|---|---|
+| **EUL32** with “USB-serial emulation” | plugged into the central unit | its port, such as `/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_…-if00` |
+| **EUL32** with “EnOcean ↔ TCP Bridge” | somewhere in the network | `tcp://`, its address and port 2329, such as `tcp://192.168.1.20:2329` |
+| USB 300, PioTek's FAM-USB 515 and others with a TCM 310 or TCM 515 | plugged into the central unit | its port, such as `/dev/serial/by-id/usb-EnOcean_GmbH_EnOcean_USB_300_…-if00-port0` |
+| PioTek's multigateway (MGW), set to USB as it is when new | plugged into the central unit | its port |
+| PioTek's multigateway (MGW), set to LAN or WLAN | somewhere in the network | `tcp://`, its address and port 5100, such as `tcp://192.168.1.20:5100` |
+
+The page suggests the serial ports it finds. Tested with: EUL32. If you use another one, [tell us](testing.md) how it goes. Gateways that speak ESP2 do not fit, such as Eltako's FGW14-USB and FAM-USB. The FAM-USB that PioTek sold with ESP3 is not one of them.
+
+**A new EUL32** has no firmware and does nothing. Screw on an antenna for 868 MHz (RP-SMA, not included), plug the stick into your computer, and open [install.busware.de/EUL](https://install.busware.de/EUL/) in a browser that can use serial ports, such as Chrome or Edge. Both firmwares named above are there.
+
+Plug the gateway into the central unit if its radio reaches your devices from there. Through the network everything takes a little longer, with the EUL32 0.1 to 0.2 seconds, now and then more. Radiator valves and room panels can miss an answer that way, and blinds that only know keys stop less precisely.
+
+Press “Save and connect”. The page then says “Connected to …” and as which ID the gateway sends. A serial port must belong to this add-on alone. In the network PioTek's multigateway serves one program only and the EUL32 up to four at once. The EUL32 asks none of them for a password: whoever is in your network can listen and send through it.
+
+If the gateway is away for five minutes, openccu-lite shows a message on its status page.
+
+## 2. Adding devices
+
+EnOcean devices differ in how they get to know a gateway. This is where to look:
+
+| Device | Do this |
+|---|---|
+| Switch and dimming actuators, blind actuators (D2-…), radiator valves (A5-20-…), room panels, many sensors | [Start pairing, press its teach-in key](#devices-that-introduce-themselves) |
+| Rocker switches, window contacts, window handles, key card switches | [Press it, then add it from the list](#devices-that-only-send) |
+| Eltako's actuators of the series 61, 62, 71 and 14, PEHA's actuators and others without a profile of their own | [Add it, then let it learn the gateway](#actuators-that-learn-a-sender) |
+| Whatever only learns rocker switches or window contacts | [Let the add-on play one](#let-the-add-on-play-a-switch) |
+| Devices that encrypt | [Tell the add-on the key](#devices-that-encrypt) |
+
+### Devices that introduce themselves
+
+1. Press “Start pairing for a minute”.
+2. Press the teach-in key of the device, or do whatever its manual says.
+3. The device appears under “Pair a device” with its profile and the result. If it needs an answer from the gateway, it has got it.
+
+Some devices forget the gateway if they are paired a second time. If yours does not obey any more afterwards, pair it once more.
+
+### Devices that only send
+
+1. Press the switch, or open the window.
+2. Reload the page. The device is under “Heard, not added yet”, with its ID and the strength of its signal. Devices of your neighbours can be there too.
+3. Enter the profile, such as `F6-02-01` for a rocker switch with two rockers, and a name. Press “Add”.
+
+You do not know the profile? It is in the data sheet. “What could it be?” shows what its last telegram means in each profile.
+
+### Actuators that learn a sender
+
+These actuators obey every sender they have learned, and most of them do not say what they are.
+
+1. Operate the actuator at its local input or its key. If it reports what it does, it appears under “Heard, not added yet”.
+2. Choose the kind, such as `ELTAKO-SWITCH` or `CENTRAL-BLIND`. [All kinds](devices.md#actuators-without-a-profile-of-their-own-and-switches-the-add-on-plays). For an actuator that never reports, open “Add a device by its sender ID, or without one” and leave the ID empty.
+3. Set the actuator to learn, as its manual says. For Eltako's actuators the gateway is what their manuals call a controller, or GFVS.
+4. Open “Whom it obeys” at the device and press “Send the teach-in telegram” **once**.
+5. See whether it reports what it does. Without these confirmation telegrams the add-on only knows what it has ordered, not what has happened. On Eltako's FSR61NP and FSR71NP they are off when the actuator is new, and it should switch them on by itself when it learns a controller. If the page still says “It has never sent anything”, switch them on by hand, as its manual says.
+6. Blinds: open “Settings” and enter how long the blind takes all the way up and down. The add-on calculates its position from that.
+
+Each device gets a sender ID of its own from the gateway. That is why several channels of an actuator are several devices.
+
+### Radiator valves
+
+Pair them like the other devices that introduce themselves. A valve sleeps nearly all of the time and only listens right after it has reported, every few minutes. So an order takes until then; `ORDER_PENDING` says that it still waits.
+
+Some valves listen for only half a second. With a gateway in the network the answer comes too late now and then; the valve gets it with its next report.
+
+If the valve cannot measure the room well itself, choose a thermometer that this add-on knows under “Thermometer”. Other software can also write the temperature of the room to `ROOM_TEMPERATURE`. If a valve cannot keep a temperature by itself, the add-on does it for it.
+
+### Devices that encrypt
+
+Some devices tell their key when they are paired; then nothing more is to be done. Others have it printed on their label: enter it under “Heard, not added yet”, where the page says that the device encrypts. From its first encrypted telegram on, nothing else counts under its ID, and nothing that somebody has recorded and sends again.
+
+The add-on can also encrypt what it sends to the actuators that learn a sender, if the actuator can learn encrypted sensors. This is under “Encryption” at the device.
+
+### Let the add-on play a switch
+
+Choose one of the kinds `VIRTUAL-…` under “Add a device by its sender ID, or without one”, and leave the ID empty: four keys, a switch with one key for on and one for off, a key that stays pressed, a window contact, or a blind that knows only keys. Then set the other device to learn and operate the new one in openccu-lite. Whatever has learned it obeys it.
+
+## 3. What the devices show
+
+- `UNREACH` says that a device is missed. An actuator with a D2 profile is asked after every order; if it does not answer, that takes about six seconds. Others, such as Eltako's, cannot be asked: they are missed after two orders in a row without a confirmation. Sensors are missed when they have been silent for three times as long as usual. Devices that only send when something happens, such as rocker switches, are not watched. `STICKY_UNREACH` stays until somebody confirms it.
+- `WORKING` says that an order is on its way, or that the device is still moving or dimming.
+- `ON_TIME`, written together with `STATE` or `LEVEL`, switches the device off again after that many seconds. The add-on does that, also if it was restarted in between.
+- `RSSI_DEVICE` is the strength of the last telegram: −50 dBm is in the same room, −90 dBm is far away.
+- Rocker switches have a channel for each key, with `PRESS_SHORT`, `PRESS_LONG` and `PRESS_LONG_RELEASE`.
+- Whoever operates a device by hand has the last word. The add-on shows what the device reports.
+
+## 4. Settings
+
+Each device has them under “Settings”, and they are its `MASTER` paramset too. Some examples: after which time a key press is long, when a device counts as unreachable, a correction for temperature and humidity, how long a blind takes, who keeps the set point of a radiator valve.
+
+“Settings in the device” stand in the actuator itself, such as what it does after a power failure. Most actuators do not tell them, so the page shows what was saved here last.
+
+## 5. Exchanging a device or the gateway
+
+**A device is broken.** Pair the new one, or let it send something if it is a sensor or a switch. Then open “Exchange” at the *old* device and choose the new one. It gets the address, the name and the settings.
+
+**The gateway is broken.** Actuators obey the ID of the gateway they have learned. A new gateway can take over that ID:
+
+1. Switch the old one off. It must not send any more: two gateways with the same ID confuse the actuators.
+2. Connect the new one and enter it under “Gateway”.
+3. The page says that devices obey another gateway. Press “Send as … from now on”.
+
+An EUL32 takes a new ID as often as you like, older gateways such as the USB 300 ten times only. If a gateway says how often it is still possible, the page shows it.
+
+Devices that were paired with Smart Acknowledge, such as some radiator valves, know the module itself and have to be paired again.
+
+## 6. Backup, update, removal
+
+- The devices, their settings and the keys of devices that encrypt are in openccu-lite's backup. **Whoever has the backup has the keys.** The program itself is not: install the add-on again after a restore.
+- An update keeps the devices, their settings and the last values.
+- Removing the add-on removes its devices and settings. The actuators still know the gateway.
+
+## 7. If something does not work
+
+| What you see | What it can be |
+|---|---|
+| “Not connected to …” | Another program uses the port, or the address is wrong. If the gateway is plugged in, choose the port from the list. |
+| “the line is open, but no EnOcean gateway answers” | An EUL32 has no firmware yet, or another one. Any other gateway has to speak ESP3, at 57600 baud. If it shows up with two ports, try the other one. |
+| A device does not appear under “Heard, not added yet” | Too far away, or no antenna. Try it in the same room. |
+| An actuator does not obey | Has it learned the gateway? Press “Send the teach-in telegram” again while it learns. |
+| An actuator obeys, but the page does not show what somebody switches by hand | Its confirmation telegrams are switched off. |
+| A device is unreachable for a short time, but it did what it was told | EnOcean shares its frequency, 868.3 MHz, with HomeMatic and MAX!. Those can occupy it for more than a second. The add-on asks again after a minute. |
+| A blind does not stop where it should | Check the times it takes. Then let it go all the way up once. |
+| A radiator valve does nothing | It listens only after it has reported. Wait for one report, or press its key. |
+
+**The report.** An administrator finds it under “If something does not work”, while no pairing is running: how the gateway and the devices are, what was heard and sent of late, and the end of the log. IDs and names are replaced by numbers, only the first byte of an ID stays, and keys are left out. Read it, save it as a file, and attach it to an [issue](https://github.com/tostmann/iface-eul32/issues). Do that soon: the report goes back 1000 telegrams at most, and not beyond the last start of the add-on.
+
+## 8. Limits
+
+- The gateway may send for 36 seconds within an hour, that is the rule for this frequency. If the gateway has a TCM 515, the page shows how much of it is used.
+- A device that never reports can miss an order without anybody noticing. A blind then stands somewhere else than the add-on believes, until it has been at one of its ends. The same happens when somebody operates it at the wall.
+- Not every device behaves as its profile says. Please [report](testing.md) what is different.

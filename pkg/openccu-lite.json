@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "iface-eul32",
+  "version": "0.1.0-beta.2",
+  "name": "EnOcean",
+  "summary": {
+    "en": "EnOcean devices through a gateway on USB or in the network (ESP3)",
+    "de": "EnOcean-Geräte über ein Gateway am USB-Anschluss oder im Netz (ESP3)"
+  },
+  "description": {
+    "en": "Rocker switches, sensors, actuators, blinds and radiator valves with EnOcean radio become devices of the interface EnOcean, with a page of its own to pair and set them. It works with gateways that speak ESP3, such as the EUL32, the USB 300 and PioTek's. Tested with: EUL32.",
+    "de": "Taster, Sensoren, Aktoren, Rollläden und Heizkörperventile mit EnOcean-Funk werden zu Geräten der Schnittstelle EnOcean, mit einer eigenen Seite zum Anlernen und Einstellen. Es arbeitet mit Gateways, die ESP3 sprechen, etwa EUL32, USB 300 und denen von PioTek. Getestet mit: EUL32."
+  },
+  "homepage": "https://github.com/tostmann/iface-eul32",
+  "changelog": "https://github.com/tostmann/iface-eul32/blob/main/CHANGELOG.md",
+  "licence": "GPL-2.0-or-later; the table of the EnOcean profiles for non-commercial use only (NOTICE.md)",
+  "release": {
+    "github": "tostmann/iface-eul32",
+    "asset": "iface-eul32-{arch}-{version}.tar.gz",
+    "prerelease": true
+  },
+  "requires": {
+    "lite": "3.0.0",
+    "architectures": ["aarch64", "x86_64", "armv7l"]
+  },
+  "ui": {"icon": "www/icon.svg", "settings_url": "/addons/iface-eul32/settings.ccc", "session_header": true},
+  "runtime": {
+    "daemon": true,
+    "watchdog_seconds": 60,
+    "needs": [],
+    "groups": ["dialout"],
+    "api_scopes": ["meta:interface"],
+    "rpc_interface": {"name": "EnOcean", "port": 31323},
+    "note": {
+      "en": "Apart from openccu-lite itself it only connects to the gateway you enter in the settings, by serial port or TCP.",
+      "de": "Verbindet sich außer mit openccu-lite selbst nur mit dem Gateway aus den Einstellungen, seriell oder über TCP."
+    },
+    "technical": {
+      "en": "Interface EnOcean on 127.0.0.1:31323, no port to the network. Devices, their settings and encryption keys, what is wanted of the radiator valves, and the gateway are in /usr/local/etc/config/addons/iface-eul32 and part of the backup: whoever has the backup has the keys. The last readings are in /usr/local/addons/iface-eul32/var and are not.",
+      "de": "Schnittstelle EnOcean auf 127.0.0.1:31323, kein Port ins Netz. Geräte, ihre Einstellungen und Schlüssel, die Aufträge der Heizkörperventile und das Gateway liegen in /usr/local/etc/config/addons/iface-eul32 und sind Teil der Sicherung: Wer die Sicherung hat, hat die Schlüssel. Die letzten Messwerte liegen in /usr/local/addons/iface-eul32/var und sind es nicht."
+    }
+  }
+}

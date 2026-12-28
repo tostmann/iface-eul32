@@ -1,0 +1,58 @@
+# iface-eul32
+
+EnOcean for [openccu-lite](https://openccu-lite.de). Rocker switches, sensors, actuators, blinds and radiator valves become devices of an interface of their own, `EnOcean`.
+
+It works with EnOcean gateways that speak ESP3, the serial protocol of EnOcean's TCM modules, on USB or in the network: the [EUL32](https://busware.de/products/eul/), the USB 300, PioTek's FAM-USB 515 and multigateway (MGW), and others with a TCM 310 or TCM 515.
+
+**Tested with:** EUL32, on USB and in the network.
+
+Deutsch: [Anleitung](docs/anleitung.md) · [Geräte erproben](docs/erproben.md)
+
+> **Beta.** Checked with a real rocker switch and with simulated sensors, actuators, blinds and valves, over the air. Now it is the turn of real devices: [tell us how yours do](docs/testing.md).
+
+## What it does
+
+- Receives 275 EnOcean profiles, also from devices that encrypt.
+- Operates switches and dimmers (D2-01), blinds (D2-05), radiator valves (A5-20), room panels, fans, ventilation units, heating actuators and a water valve: 57 profiles.
+- Operates actuators that have no profile of their own: Eltako's series 61, 62, 71 and 14, and others that obey central commands (A5-38-08), such as PEHA's.
+- Plays a rocker switch or a window contact for whatever learns only those.
+- Shows what a device reports, not only what it was told. Where a device reports nothing, it shows what was ordered or calculated. An order without a confirmation goes out again, and a device that does not answer is reported as unreachable.
+- Lets another device take the place of a broken one, and a new gateway the place of the old one, without setting everything up again.
+- Has a page of its own to pair and set the devices. Apart from openccu-lite itself it only connects to the gateway you enter.
+
+[All supported devices](docs/devices.md)
+
+## What it does not do
+
+- Coloured light and scenes (A5-38-09), air conditioners through an IntesisBox (A5-20-10), Eltako's FHK, FRGBW and FMP3, and the second channel of the FMS61
+- Devices that encrypt in both directions
+- More than one gateway
+- Pairing by QR code, remote commissioning
+- Taking over devices from other add-ons
+
+## What you need
+
+- openccu-lite 3.0.0 or later
+- an EnOcean gateway for 868 MHz that speaks ESP3, plugged into the central unit or somewhere in the network: [which one, and what to enter](docs/guide.md#1-the-gateway)
+
+## Installation
+
+1. Download the package for your system from the [releases](https://github.com/tostmann/iface-eul32/releases): `aarch64` for a CCU3 and for a Raspberry Pi 3 or 4, `x86_64` for a virtual machine.
+2. In openccu-lite, open *Addons*, choose the file under *Install addon* and press *Install*.
+3. Open the settings of “EnOcean” there, and follow the [guide](docs/guide.md).
+
+`armv7l` is for systems with 32 bits only.
+
+## If something does not work
+
+The settings page makes a report that says what was heard and sent of late. IDs and names are replaced by numbers in it, only the first byte of an ID stays, and keys are left out. Please attach it to an [issue](https://github.com/tostmann/iface-eul32/issues).
+
+## Building it
+
+`./build.sh <directory>` builds all packages, and needs Docker. The same sources give the same packages, byte by byte: the version of Go is fixed there, too.
+
+The table of the profiles, `src/profiles.json`, is generated, and the generator is not part of this repository. If something in the table is wrong, please open an [issue](https://github.com/tostmann/iface-eul32/issues).
+
+## Licence
+
+GPL-2.0-or-later, see [LICENSE](LICENSE), except for the table of the profiles, `src/profiles.json`. That is free for non-commercial purposes only: read [NOTICE.md](NOTICE.md) before you use it in something that is sold.

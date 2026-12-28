@@ -1,0 +1,17 @@
+/dist/
+/build/
+CLAUDE.md
+MEMORY.md
+GEMINI.md
+FACTS.md
+HARDWARE_STATUS.md
+.env
+.env.*
+*.key
+*.pem
+*.log
+schematics/
+datasheet/
+datasheets/
+__pycache__/
+.claude/

@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+I=iface-eul32; D=/usr/local/addons/$I; C=/usr/local/etc/config; R=/run/addon-$I
+export OCULITE_API=${OCULITE_API:-http://127.0.0.1:8183}
+case "$1" in
+  start) mkdir -p "$C/addons/$I" "$R" || exit 1; "$D/$I" "$C/addons/$I" "$D/var" "$R" & echo $! > "$R/pid" ;;
+  stop) # it writes the last readings first
+    N=$(cat "$R/pid" 2>/dev/null)
+    if [ -n "$N" ] && grep -qF "$D/$I" "/proc/$N/cmdline" 2>/dev/null && kill "$N" 2>/dev/null; then # and it is no other's number by now
+      for i in 1 2 3 4 5 6 7 8; do kill -0 "$N" 2>/dev/null || break; sleep 1; done
+    fi
+    rm -f "$R/pid" ;;
+  init) ;;
+  restart) "$0" stop; "$0" start ;;
+  info) echo "Info: EnOcean devices through a gateway on USB or in the network"; echo "Name: EnOcean"; echo "Version: 0.1.0-beta.2"; echo "Operations: uninstall restart"; echo "Config-Url: /addons/$I/settings.ccc" ;;
+  uninstall) "$0" stop; rm -rf "$D" "$C/addons/$I" "$C/addons/www/$I" "$C/rc.d/$I" "$R" ;;
+  *) echo "usage: $0 start|stop|init|restart|info|uninstall" >&2; exit 1 ;;
+esac
+exit 0

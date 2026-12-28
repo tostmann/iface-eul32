@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# installs into /usr/local/addons/iface-eul32; the system starts the addon in its unit
+I=iface-eul32; D=/usr/local/addons/$I; C=/usr/local/etc/config; W=$C/addons/www/$I
+mkdir -p "$D/var" "$C/rc.d" "$C/addons/$I" "$W" || exit 1
+[ -x "$C/rc.d/$I" ] && "$C/rc.d/$I" stop
+cp -f $I "$D/$I.new" && chmod 755 "$D/$I.new" && mv -f "$D/$I.new" "$D/$I" || exit 1
+cp -f rc.d/$I "$D/rc" && chmod 755 "$D/rc" && ln -sf "$D/rc" "$C/rc.d/$I" || exit 1
+cp -f www/settings.ccc "$W/settings.ccc" && chmod 755 "$W/settings.ccc" || exit 1
+cp -f LICENSE NOTICE.md "$D/" || exit 1
+sync
+exit 0

@@ -1,0 +1,61 @@
+name: A device works, or does not
+description: Tell how it went with a real device. Also if everything works. German is fine.
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Maker and model, as on its label
+    validations:
+      required: true
+  - type: input
+    id: profile
+    attributes:
+      label: Profile
+      description: The one chosen on the settings page
+      placeholder: D2-01-0E, ELTAKO-SWITCH, …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the add-on
+      description: At the very bottom of the settings page
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: openccu-lite
+      description: Its version, and what it runs on
+      placeholder: 3.0.2 on a Raspberry Pi 4
+    validations:
+      required: true
+  - type: dropdown
+    id: gateway
+    attributes:
+      label: Gateway
+      options:
+        - EUL32, USB-serial emulation
+        - EUL32, EnOcean ↔ TCP Bridge
+        - USB 300
+        - PioTek FAM-USB 515
+        - PioTek multigateway (MGW) on USB
+        - PioTek multigateway (MGW) on LAN or WLAN
+        - another one, named below
+    validations:
+      required: true
+  - type: textarea
+    id: good
+    attributes:
+      label: What worked
+  - type: textarea
+    id: bad
+    attributes:
+      label: What did not
+      description: What was done, what should have happened, what happened, and at what time
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: “If something does not work” on the settings page, saved as a file. Read it first, then drag it in here.
