@@ -17,7 +17,7 @@ Worte von openccu-lite stehen hier *schräg*, Worte von der Einstellungsseite de
 
 ## 1. Installation
 
-Nötig ist openccu-lite ab 3.0.0. Installieren und einrichten kann nur ein Administrator.
+Nötig ist openccu-lite ab 3.0.0. Mit OpenCCU, RaspberryMatic oder der eigenen Firmware der CCU3 arbeitet das Add-on nicht. Installieren und einrichten kann nur ein Administrator.
 
 1. Von der [Release-Seite](https://github.com/tostmann/iface-eul32/releases) das Paket für das System laden: `aarch64` für eine CCU3 und für einen Raspberry Pi 3 oder 4, `x86_64` für eine virtuelle Maschine, `armv7l` nur für Systeme mit 32 Bit. Nicht auspacken.
 2. In openccu-lite *Zusatzsoftware* öffnen. Ganz unten, unter *Zusatzsoftware installieren*, die Datei auswählen und *Installieren* drücken.
@@ -48,13 +48,15 @@ Die seriellen Ports, die sie findet, schlägt die Seite vor. Getestet mit: EUL32
 
 Am besten steckt das Gateway an der Zentrale, wenn sein Funk die Geräte von dort erreicht. Übers Netz dauert alles etwas länger, beim EUL32 0,1 bis 0,2 Sekunden, ab und zu mehr. Heizkörperventile und Raumbediengeräte können so eine Antwort verpassen, und Rollläden, die nur Tasten kennen, halten ungenauer an.
 
-Den Port oder die Adresse weiter unten auf der Einstellungsseite unter „Gateway“ eintragen und „Save and connect“ drücken:
+Den Port oder die Adresse auf der Einstellungsseite unter „Gateway“ eintragen und „Save and connect“ drücken:
 
 ![Unter „Gateway“ steht im Feld „Serial port or TCP address“ tcp://192.168.1.20:2329, darunter ist der Knopf „Save and connect“](img/de/gateway.png)
 
 Oben auf der Seite steht dann „Connected to …“ und mit welcher Nummer das Gateway sendet:
 
 ![Grün umrandet: „Connected to tcp://192.168.1.20:2329“ und „sends as FF:A1:B2:00“, darunter der Knopf „Start pairing for a minute“](img/de/connected.png)
+
+Wer später ein anderes Gateway eintragen will, findet „Gateway“ unter den Geräten.
 
 Ein serieller Port muss dem Add-on allein gehören. Im Netz bedient das Multigateway von PioTek nur ein Programm, der EUL32 bis zu vier zugleich. Der EUL32 fragt keines nach einem Passwort: Wer in Ihrem Netz ist, kann über ihn mithören und senden.
 
@@ -79,6 +81,10 @@ EnOcean-Geräte lernen ein Gateway auf verschiedene Weise kennen:
 3. Das Gerät erscheint unter „Pair a device“ mit Profil und Ergebnis. Braucht es eine Antwort des Gateways, hat es sie bekommen.
 
    ![Unter „Pair a device“ steht 05:A1:B2:11 mit dem Profil D2-01-0E und dem Ergebnis „Paired.“](img/de/paired.png)
+
+4. „Stop pairing“ drücken oder warten, bis die Minute um ist. Das Gerät steht dann unter „Devices“ und heißt nach dem, was es ist; „Name“ ist schon offen: einen eigenen Namen eintragen, bei Bedarf auch für die Kanäle, und „Save“ drücken. Ein Kanal ohne eigenen Namen heißt wie das Gerät, bei mehreren Kanälen mit Nummer oder Taste dahinter.
+
+   ![Unter „Devices“ ist bei einem Schalter mit Zähler „Name“ offen. In den Feldern „Name“ und „Channel 1, switch“ steht Stehlampe, darunter ist der Knopf „Save“](img/de/name.png)
 
 Manche Geräte vergessen das Gateway, wenn man sie ein zweites Mal anlernt. Gehorcht es danach nicht mehr, noch einmal anlernen.
 
@@ -134,7 +140,7 @@ Ein Gerät anklicken und in seiner Karte auf das Zahnrad drücken, oder das Ger�
 
 <img src="img/de/assign.png" width="632" alt="Die Stehlampe mit Name und Anzeigename; angehakt sind „In meinen Favoriten“ und der Raum Wohnzimmer">
 
-Den Namen, den Sie beim Hinzufügen eintragen, übernimmt openccu-lite. Geräte, die sich vorstellen, heißen zuerst nach ihrem Profil und ihrer Nummer. Der *Anzeigename in der Bedienung* gilt nur dort und nur für das eigene Konto. Wer den Namen für alle ändern will, den verweist openccu-lite auf den Homematic Manager; er steht in der Liste der *Zusatzsoftware*.
+**Der Name** lässt sich jederzeit ändern: auf der Einstellungsseite beim Gerät „Name“ öffnen. Er gilt in ganz openccu-lite und für alle. Kanäle, die nach dem Gerät heißen, gehen mit, und jeder kann stattdessen einen eigenen Namen haben. Der *Anzeigename in der Bedienung* gilt nur dort und nur für das eigene Konto.
 
 Danach sieht die Bedienung so aus:
 

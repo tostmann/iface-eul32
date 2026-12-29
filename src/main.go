@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const version = "0.1.0-beta.2"
+const version = "0.1.0-beta.3"
 
 // iface-eul32 [settings directory [directory of what may be lost [directory in memory]]]
 func main() {
@@ -72,15 +72,15 @@ func main() {
 	restDone.Go(func() { h.tellSystem(rest) })
 	restDone.Go(func() { h.alive(rest) })
 	h.watch()
+	h.mu.Lock()
+	for _, d := range h.devices { // before anybody can give one another name
+		h.name(d)
+	}
+	h.mu.Unlock()
 	server := &http.Server{Handler: serve(h.handle), ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
 	go func() { failed <- server.Serve(listener) }()
 	h.restoreClients()
-	h.mu.Lock()
-	for _, d := range h.devices {
-		h.name(d)
-	}
-	h.mu.Unlock()
 
 	code := 0
 	select {

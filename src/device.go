@@ -50,7 +50,7 @@ type storedDevice struct {
 	Sender   uint32         `json:"sender"`          // the number in its address
 	Radio    uint32         `json:"radio,omitempty"` // … and the one it sends under, if that is another one: see replace.go
 	Profile  string         `json:"profile"`
-	Name     string         `json:"name"`            // the first one; the user may have given another in openccu-lite
+	Name     string         `json:"name"`            // the last one given here; the user may have given another in openccu-lite
 	Named    bool           `json:"named,omitempty"` // it is in the system's metadata
 	Repeated int            `json:"channels,omitempty"`
 	As       uint32         `json:"as,omitempty"`    // the ID the addon sends to it with: it obeys no other
@@ -163,6 +163,12 @@ func senderLabel(sender uint32) string {
 	return strings.Join([]string{s[0:2], s[2:4], s[4:6], s[6:8]}, ":")
 }
 
+// plainName is what a device is called that nobody has given a name.
+func (p *profile) plainName(sender uint32) string {
+	title, _, _ := strings.Cut(p.Title, ":")
+	return title + " " + senderLabel(sender)
+}
+
 func makeDevice(s storedDevice) (*device, error) {
 	if s.Sender == 0 || s.Sender == 0xffffffff {
 		return nil, fmt.Errorf("%s is not the ID of a device", senderLabel(s.Sender))
@@ -172,8 +178,7 @@ func makeDevice(s storedDevice) (*device, error) {
 		return nil, fmt.Errorf("%s: %s", s.Profile, whyNot(s.Profile))
 	}
 	if s.Name == "" {
-		title, _, _ := strings.Cut(p.Title, ":")
-		s.Name = title + " " + senderLabel(s.Sender)
+		s.Name = p.plainName(s.Sender)
 	}
 	d := &device{storedDevice: s, p: p, Address: senderAddress(s.Sender), Model: "EO-" + p.ID,
 		gap:    p.usual(), // until it has a habit of its own

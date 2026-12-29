@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -14,6 +15,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/cgi"
+	"net/url"
 	"os"
 	"slices"
 	"strconv"
@@ -57,7 +59,8 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 <ul class="list">{{range .Rows}}<li><div class="row"><span><strong class="id">{{.ID}}</strong> {{.Title}}</span>{{if $.May}}<form method="post" action="{{$.Self}}"><input type="hidden" name="do" value="add"><input type="hidden" name="sender" value="{{$.What.Sender}}"><input type="hidden" name="profile" value="{{.ID}}"><button aria-label="Add as {{.ID}}">Add</button></form>{{end}}</div>
 <div class="values">{{range .Values}}<span>{{.Label}} <b>{{.Text}}</b></span>{{end}}</div></li>{{end}}</ul>{{else}}<p>Its last telegram has no meaning in any profile of this version, or it has sent none but its introduction.</p>{{end}}{{end}}
 <p><a href="{{.Self}}">Back</a></p>
-{{else if .S}}{{if or .Pairing .Guests .S.connected}}<h2>Pair a device</h2>
+{{else if .S}}{{if and .May (not .Pairing) (not .S.connected)}}{{template "gateway" .}}
+{{end}}{{if or .Pairing .Guests .S.connected}}<h2>Pair a device</h2>
 {{if .Pairing}}<p class="state">Pairing is on for another {{.Pairing}} s. Press the teach-in key of the device now.</p>
 {{if not .S.mailboxes}}<p>This gateway has no mailboxes, so devices that use Smart Acknowledge cannot be paired with it.</p>{{end}}
 {{if .May}}<form method="post"><input type="hidden" name="do" value="stop"><button>Stop pairing</button></form>{{end}}
@@ -65,12 +68,15 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 <p class="dim">This is for devices that say what they are when their teach-in key is pressed: switch actuators, radiator valves and many sensors. Keys do not, look for them below. Devices that encrypt tell their key now, too; their manuals say how.</p>{{end}}
 {{if .Guests}}<ul class="list">{{range .Guests}}<li><div class="row"><span><strong class="id">{{.Sender}}</strong> {{.Profile}} {{.Title}}</span><span class="dim">{{.At}}</span></div>
 <p>{{.Result}}</p></li>{{end}}</ul>{{end}}{{end}}
-{{if .Pairing}}<p class="dim">The devices and the settings are back on this page when pairing is over.</p>{{else}}<h2>Devices</h2>
+{{if .Pairing}}<p class="dim">The devices and the settings are back on this page when pairing is over.</p>{{else if .Begun}}<h2>Devices</h2>
 {{if .Devices}}<ul class="list">{{range .Devices}}{{$d := .}}<li><div class="row"><strong>{{.Name}}</strong>{{if .Unreachable}}<span class="warn">unreachable</span>{{end}}</div>
 <div class="values">{{range .Values}}<span{{if .Bad}} class="warn"{{end}}>{{.Label}} <b>{{.Text}}</b></span>{{end}}</div>
 {{if .Why}}<p class="warn">This version cannot use it: {{.Why}}. It is kept as it is until you remove it.</p>{{end}}{{with .Advice}}<p>{{.}}</p>{{end}}{{if .Kept}}<p class="dim">Read before the addon or the gateway was away{{if ne .Kept .Heard}}, {{.Kept}}{{end}}. openccu-lite gets the value again with the next telegram.</p>{{end}}
 <div class="row dim"><span><span class="id">{{.Sender}} · {{.Profile}}</span> {{.Title}}{{with .Number}}{{if .Changed}}, still called <span class="id">{{$d.Address}}</span> in openccu-lite{{end}}{{end}}</span>{{if not .Why}}<span>{{if .Heard}}last telegram {{.Heard}}{{else}}not heard yet{{end}}</span>{{end}}</div>
-{{if $.May}}{{range .Groups}}<details><summary>{{if .Stored}}Settings in the device{{else}}Settings{{end}}</summary>{{if .Stored}}<p class="dim">They stand in the device itself. {{if .Blank}}It does not tell them: what is empty here is not known, and stays as it is.{{else}}{{if .Unknown}}It does not tell them, and none were saved here yet: below is what is usual, not what holds now. {{end}}Saving sends all of a group, also what you did not change.{{end}}</p>{{end}}
+{{if $.May}}{{if .Names}}<details{{if .Plain}} open{{end}}><summary>Name</summary><form class="set" method="post"><input type="hidden" name="do" value="rename"><input type="hidden" name="address" value="{{.Address}}">
+{{range .Names}}{{if not .Follows}}<label for="{{$d.Address}}.n{{.Channel}}">{{.Label}}</label><input id="{{$d.Address}}.n{{.Channel}}" name="name.{{.Channel}}" value="{{.Text}}" maxlength="90"{{if lt .Channel 0}} required{{end}}>{{end}}<input type="hidden" name="was.{{.Channel}}" value="{{.Text}}">
+{{end}}<button class="go">Save</button></form>{{if .Several}}<p class="dim">A channel that is called after the device follows it when that gets another name. Empty its field to have it called like that again.</p>{{end}}</details>{{end}}
+{{range .Groups}}<details><summary>{{if .Stored}}Settings in the device{{else}}Settings{{end}}</summary>{{if .Stored}}<p class="dim">They stand in the device itself. {{if .Blank}}It does not tell them: what is empty here is not known, and stays as it is.{{else}}{{if .Unknown}}It does not tell them, and none were saved here yet: below is what is usual, not what holds now. {{end}}Saving sends all of a group, also what you did not change.{{end}}</p>{{end}}
 <form class="set" method="post"><input type="hidden" name="do" value="set"><input type="hidden" name="address" value="{{$d.Address}}">
 {{range .Rows}}<label for="{{$d.Address}}.{{.Name}}">{{.Label}}</label>{{if .Options}}<select id="{{$d.Address}}.{{.Name}}" name="{{.Name}}">{{range .Options}}<option value="{{.Value}}"{{if .Chosen}} selected{{end}}>{{.Text}}</option>{{end}}</select>
 {{else}}<span class="unit"><input id="{{$d.Address}}.{{.Name}}" name="{{.Name}}" type="number" min="{{.Min}}" max="{{.Max}}" step="{{.Step}}" value="{{.Value}}"{{if not .Blank}} required{{end}}><span class="dim">{{.Unit}}{{if .Unit}}, {{end}}usually {{.Usual}}</span></span>{{end}}
@@ -108,9 +114,9 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 <button class="go">{{if .None}}Save{{else}}Let it take the place of {{$d.Name}}{{end}}</button></form></details>{{end}}
 <details><summary>Remove</summary><form method="post"><input type="hidden" name="do" value="remove"><input type="hidden" name="sender" value="{{.Address}}">
 <button>Remove {{.Name}} ({{.Sender}})</button></form></details>{{end}}</li>{{end}}</ul>
-<p class="dim">Names are the ones given here first; rename a device in openccu-lite. Keys show nothing here, they only send events.</p>
+<p class="dim">{{if .Unsaid}}openccu-lite does not tell the names at the moment, these are the last ones given here.{{else}}The names are those in openccu-lite.{{end}} Keys show nothing here, they only send events.</p>
 {{else}}<p>None yet.</p>{{end}}{{end}}
-<h2>Heard, not added yet</h2>
+{{if .Begun}}<h2>Heard, not added yet</h2>
 {{if .Strangers}}<ul class="list">{{range .Strangers}}<li><div class="row"><span class="id"><strong>{{.Sender}}</strong>{{if .Strength}} <span class="dim">{{.Strength}}</span>{{end}}</span><span class="dim">{{.Heard}}</span></div>
 {{if .Says}}<p>{{.Says}}</p>{{end}}{{if and .Locked $.May (not $.Pairing)}}{{template "key" .Sender}}{{end}}{{if and .Offer (not $.Pairing)}}{{if $.May}}<form class="add" method="post"><input type="hidden" name="do" value="add"><input type="hidden" name="sender" value="{{.Sender}}">
 <input name="profile" value="{{.Profile}}" list="profiles" required spellcheck="false" autocapitalize="characters" placeholder="Profile, like A5-04-01" aria-label="Profile of {{.Sender}}">
@@ -122,8 +128,14 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 <label for="s">Sender ID</label><input id="s" name="sender" spellcheck="false" autocapitalize="characters" placeholder="01:02:03:04">
 <label for="t">Profile</label><input id="t" name="profile" list="profiles" required spellcheck="false" autocapitalize="characters" placeholder="A5-04-01">
 <label for="n">Name</label><input id="n" name="name" maxlength="60"><button class="go">Add</button></form>
-<p class="dim">Leave the sender ID empty for what never sends anything: ELTAKO-… without a report, and VIRTUAL-….</p></details>
-<h2>Gateway</h2>
+<p class="dim">Leave the sender ID empty for what never sends anything: ELTAKO-… without a report, and VIRTUAL-….</p></details>{{end}}
+{{if and .May .S.connected (not .Pairing)}}{{template "gateway" .}}{{end}}{{end}}
+{{if and .May (not .Pairing)}}<h2>If something does not work</h2>
+<p>The report helps to find out why: how the gateway and the devices are, what was heard and sent of late, and the end of the log. IDs and names are numbers in it, and keys are left out.</p>
+<p><a href="{{.Self}}?report=page">Show the report</a> · <a href="{{.Self}}?report=file" download>Save it as a file</a></p>{{end}}
+<p class="dim">Version {{.S.version}}</p>{{end}}
+</body></html>{{define "key"}}<form class="add" method="post"><input type="hidden" name="do" value="key"><input type="hidden" name="sender" value="{{.}}">
+<input name="key" required spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="Key on its label, 32 digits" aria-label="Key of {{.}}"><button>Save</button></form>{{end}}{{define "gateway"}}<h2>Gateway</h2>
 <form class="set" method="post"><input type="hidden" name="do" value="save">
 <label for="e">Serial port or TCP address</label><input id="e" name="endpoint" value="{{.Endpoint}}" list="ports" required spellcheck="false" autocapitalize="none" placeholder="/dev/serial/by-id/… or tcp://192.168.1.20:2329">
 <datalist id="ports">{{range .Ports}}<option value="{{.}}">{{end}}</datalist>
@@ -133,13 +145,7 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 <p class="dim">A new EUL32 comes without firmware. <a href="https://install.busware.de/EUL/" target="_blank" rel="noopener noreferrer">install.busware.de/EUL</a> has two for it: with “USB-serial emulation” it is a serial port here, with “EnOcean ↔ TCP Bridge” it is in the network, at tcp://… and port 2329.</p>
 {{with .Native}}<details><summary>The ID it had before</summary><p>This gateway sends as {{$.S.base}}, the ID of another one. Before that it was {{.}}.</p>
 <form method="post"><input type="hidden" name="do" value="base"><input type="hidden" name="base" value="{{.}}"><button>Send as {{.}} again</button></form>
-<p class="dim">Only if the other gateway is to be used again: what has learned {{$.S.base}} does not obey this one any more then.</p></details>{{end}}{{end}}
-{{if and .May (not .Pairing)}}<h2>If something does not work</h2>
-<p>The report helps to find out why: how the gateway and the devices are, what was heard and sent of late, and the end of the log. IDs and names are numbers in it, and keys are left out.</p>
-<p><a href="{{.Self}}?report=page">Show the report</a> · <a href="{{.Self}}?report=file" download>Save it as a file</a></p>{{end}}
-<p class="dim">Version {{.S.version}}</p>{{end}}
-</body></html>{{define "key"}}<form class="add" method="post"><input type="hidden" name="do" value="key"><input type="hidden" name="sender" value="{{.}}">
-<input name="key" required spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="Key on its label, 32 digits" aria-label="Key of {{.}}"><button>Save</button></form>{{end}}`))
+<p class="dim">Only if the other gateway is to be used again: what has learned {{$.S.base}} does not obey this one any more then.</p></details>{{end}}{{end}}`))
 
 type choice struct{ ID, Label string }
 
@@ -189,6 +195,69 @@ type deviceRow struct {
 	Rooms                                                                            []option // the thermometers a valve can go by
 	Secured                                                                          *securedRow
 	Number                                                                           *numberRow
+	Names                                                                            []nameRow // empty if nobody knows them
+	Plain                                                                            bool      // nobody has given it a name yet
+}
+
+// nameRow is a field for the name of a channel, or with -1 for that of the device.
+type nameRow struct {
+	Channel     int
+	Label, Text string
+	Follows     bool // it is the only channel and called like the device: one field does for both
+}
+
+// Several says that the channels have fields of their own.
+func (d deviceRow) Several() bool {
+	return slices.ContainsFunc(d.Names, func(n nameRow) bool { return n.Channel > 0 && !n.Follows })
+}
+
+// nameRows are the fields for the names of a device, as openccu-lite has them now.
+func nameRows(m M, now map[string]string) []nameRow {
+	address, name := text(m, "address"), text(m, "name")
+	device, channels := cmp.Or(now[address], name), structs(m["channels"])
+	out := []nameRow{{Channel: -1, Label: "Name", Text: device}}
+	for i, c := range channels {
+		label := fmt.Sprintf("Channel %d, %s", i+1, strings.ToLower(strings.ReplaceAll(text(c, "type"), "_", " ")))
+		row := nameRow{Channel: i + 1, Label: strings.TrimSpace(label + " " + text(c, "sign")), Text: cmp.Or(now[fmt.Sprintf("%s:%d", address, i+1)], name+text(c, "ending"))}
+		row.Follows = len(channels) == 1 && after(row.Text, text(c, "ending"), device, name)
+		out = append(out, row)
+	}
+	return out
+}
+
+// after says whether a channel is still called after the device: like now, or like the addon has called it first.
+func after(channel, ending string, device ...string) bool {
+	return slices.ContainsFunc(device, func(name string) bool { return channel == name+ending })
+}
+
+// renamed is what a form for names has changed. A channel that is called after the device follows it, also when that was renamed
+// elsewhere and nobody has changed anything here. What the form does not speak of stays, and so does what somebody has changed
+// elsewhere since the page was shown.
+func renamed(form url.Values, m M) M {
+	out, was := M{}, form.Get("was.-1")
+	device := was
+	if name := form.Get("name.-1"); name != was {
+		device = strings.TrimSpace(name)
+		out["-1"] = device
+	}
+	for i, c := range structs(m["channels"]) {
+		ch, ending := strconv.Itoa(i+1), text(c, "ending")
+		if !form.Has("was." + ch) {
+			continue
+		}
+		old := form.Get("was." + ch)
+		name := old
+		if form.Has("name." + ch) {
+			name = strings.TrimSpace(form.Get("name." + ch))
+		}
+		if name == "" || name == old && after(old, ending, was, text(m, "name")) {
+			name = device + ending
+		}
+		if name != old {
+			out[ch] = name
+		}
+	}
+	return out
 }
 
 // numberRow is about the ID a device sends under: nil if nothing is ever heard from such a one.
@@ -246,10 +315,11 @@ func wordList(v any) (out []string) {
 	return out
 }
 
-func deviceRows(v any) []deviceRow {
+// deviceRows shows the devices, under the names that openccu-lite has for them now; nil: it does not tell them.
+func deviceRows(v any, now map[string]string) []deviceRow {
 	out := []deviceRow{}
 	for _, m := range structs(v) {
-		row := deviceRow{Name: text(m, "name"), Address: text(m, "address"), Sender: text(m, "sender"), Profile: text(m, "profile"),
+		row := deviceRow{Name: cmp.Or(now[text(m, "address")], text(m, "name")), Address: text(m, "address"), Sender: text(m, "sender"), Profile: text(m, "profile"),
 			Title: text(m, "title"), Heard: when(m["heard"]), Patience: text(m, "patience"), Why: text(m, "why"), Advice: text(m, "advice"),
 			Unreachable: m["unreachable"] == true, Asked: m["asked"] == true, Teach: m["teach"] == true, Learn: m["learn"] == true, Obeys: text(m, "obeys"),
 			Imitates: strings.HasPrefix(text(m, "profile"), "VIRTUAL-")}
@@ -260,7 +330,7 @@ func deviceRows(v any) []deviceRow {
 			}
 			row.Rooms = []option{{"", own, text(m, "room") == ""}}
 			for _, r := range rooms {
-				row.Rooms = append(row.Rooms, option{text(r, "address"), text(r, "name"), text(r, "address") == text(m, "room")})
+				row.Rooms = append(row.Rooms, option{text(r, "address"), cmp.Or(now[text(r, "address")], text(r, "name")), text(r, "address") == text(m, "room")})
 			}
 		}
 		if s, ok := m["secured"].(M); ok {
@@ -322,8 +392,14 @@ func deviceRows(v any) []deviceRow {
 				row.Groups = append(row.Groups, g)
 			}
 		}
+		if now != nil && row.Why == "" {
+			row.Names, row.Plain = nameRows(m, now), m["plain"] == true && row.Name == text(m, "name")
+		}
 		out = append(out, row)
 	}
+	slices.SortStableFunc(out, func(a, b deviceRow) int { // those that cannot be used stay at the end
+		return cmp.Or(cmp.Compare(min(1, len(a.Why)), min(1, len(b.Why))), strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)))
+	})
 	return out
 }
 
@@ -356,7 +432,7 @@ func exchanges(devices []deviceRow, strangers []strangerRow) {
 	}
 }
 
-func strangerRows(v any) []strangerRow {
+func strangerRows(v any, now map[string]string) []strangerRow {
 	out := []strangerRow{}
 	for _, m := range structs(v) {
 		row := strangerRow{Sender: text(m, "sender"), Profile: text(m, "profile"), Heard: when(m["last_seen"]), Offer: true}
@@ -392,7 +468,7 @@ func strangerRows(v any) []strangerRow {
 			row.Says = strings.TrimSpace(row.Says + " Heard only once so far: if it stays like that, it may have been a damaged telegram.")
 		}
 		if was := text(m, "was"); was != "" {
-			row.Says, row.Offer, row.Locked = was+" had this ID before it was exchanged, and is still called so in openccu-lite. Remove it there first if this is to be a device of its own.", false, false
+			row.Says, row.Offer, row.Locked = cmp.Or(now[text(m, "address")], was)+" had this ID before it was exchanged, and is still called so in openccu-lite. Remove it there first if this is to be a device of its own.", false, false
 		}
 		if known && !strings.HasPrefix(row.Says, "It encrypts") {
 			row.Says = strings.TrimSpace(row.Says + " It encrypts what it sends, and its key is known.")
@@ -633,6 +709,20 @@ func settingsPage(addon string, may func(*http.Request) bool) http.Handler {
 			if _, err := call(addon, "eul32.room", r.PostFormValue("address"), r.PostFormValue("room")); err != nil {
 				return said("Not saved", err)
 			}
+		case "rename":
+			devices, err := call(addon, "eul32.devices")
+			names := M{}
+			for _, m := range structs(devices) {
+				if text(m, "address") == r.PostFormValue("address") {
+					names = renamed(r.PostForm, m)
+				}
+			}
+			if err == nil {
+				_, err = call(addon, "eul32.rename", r.PostFormValue("address"), names)
+			}
+			if err != nil {
+				return said("Not renamed", err)
+			}
 		case "teach", "learn":
 			if _, err := call(addon, "eul32.teach", r.PostFormValue("address"), r.PostFormValue("do")); err != nil {
 				return said("Not sent", err)
@@ -721,9 +811,14 @@ func settingsPage(addon string, may func(*http.Request) bool) http.Handler {
 			if sender := r.URL.Query().Get("what"); sender != "" && r.Method != http.MethodPost {
 				data["What"] = meaningsOf(sender, strangers)
 			} else {
-				rows, others := deviceRows(devices), strangerRows(strangers)
+				var now map[string]string
+				if pairing == 0 && len(structs(devices)) > 0 {
+					now = namesNow(r.Context())
+				}
+				rows, others := deviceRows(devices, now), strangerRows(strangers, now)
 				exchanges(rows, others)
-				data["Devices"], data["Strangers"], data["Profiles"] = rows, others, profileChoices()
+				data["Devices"], data["Strangers"], data["Profiles"], data["Unsaid"] = rows, others, profileChoices(), now == nil
+				data["Begun"] = text(s, "endpoint") != "" || len(rows)+len(others) > 0
 			}
 		}
 		data["Fail"] = fail

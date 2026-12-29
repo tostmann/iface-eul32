@@ -28,7 +28,7 @@ var methods = []string{"init", "ping", "listDevices", "getDeviceDescription", "g
 	"setInstallMode", "getInstallMode",
 	"reportValueUsage", "system.listMethods", "system.multicall", "eul32.status", "eul32.configure",
 	"eul32.candidates", "eul32.devices", "eul32.add", "eul32.set", "eul32.remove", "eul32.teach", "eul32.offset", "eul32.room", "eul32.key", "eul32.encrypt", "eul32.base",
-	"eul32.replace", "eul32.report"}
+	"eul32.replace", "eul32.rename", "eul32.report"}
 
 // injecting lets eul32.inject put telegrams in as if the gateway had heard them.
 var injecting = os.Getenv("EUL32_TEST") == "1"
@@ -269,6 +269,29 @@ func (h *hub) do(method string, p A) (any, error) {
 			changes[ch] = values
 		}
 		return h.set(d, changes)
+	case "eul32.rename": // names by channel, "-1" is the device itself
+		d, _, err := h.find(address)
+		if err != nil {
+			return nil, err
+		}
+		var form M
+		if len(p) > 1 {
+			form, _ = p[1].(M)
+		}
+		names := map[int]string{}
+		for channel, v := range form {
+			ch, err := strconv.Atoi(channel)
+			name, ok := v.(string)
+			if err != nil || !ok || ch < -1 || ch == 0 || ch >= len(d.Channels) {
+				return nil, &Fault{-2, channel + ": unknown channel"}
+			}
+			names[ch] = strings.TrimSpace(name)
+		}
+		v, err := h.rename(d, names)
+		if err != nil {
+			return fail(err)
+		}
+		return v, nil
 	case "eul32.teach": // the telegram by which a device learns whom to obey; or "learn", to let it learn others
 		d, _, err := h.find(address)
 		if err != nil {
@@ -540,6 +563,11 @@ func (h *hub) listed() A {
 		if m["can_encrypt"] = d.p.alone(); b != nil && b.Out.Key != nil {
 			m["encrypted"] = stamp(b.Told)
 		}
+		channels := A{}
+		for i := 1; i < len(d.Channels); i++ {
+			channels = append(channels, M{"type": d.Channels[i].Type, "sign": d.sign(i), "ending": d.ending(i)})
+		}
+		m["channels"], m["plain"] = channels, d.Name == d.p.plainName(d.Sender)
 		out = append(out, m)
 	}
 	for _, u := range h.unusable {

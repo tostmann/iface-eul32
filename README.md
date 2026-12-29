@@ -20,7 +20,7 @@ Deutsch: [Anleitung mit Bildern](docs/anleitung.md) · [Geräte erproben](docs/e
 - Plays a rocker switch or a window contact for whatever learns only those.
 - Shows what a device reports, not only what it was told. Where a device reports nothing, it shows what was ordered or calculated. An order without a confirmation goes out again, and a device that does not answer is reported as unreachable.
 - Lets another device take the place of a broken one, and a new gateway the place of the old one, without setting everything up again.
-- Has a page of its own to pair and set the devices. Apart from openccu-lite itself it only connects to the gateway you enter.
+- Has a page of its own to pair, name and set the devices. Apart from openccu-lite itself it only connects to the gateway you enter.
 
 [All supported devices](docs/devices.md)
 
@@ -34,7 +34,7 @@ Deutsch: [Anleitung mit Bildern](docs/anleitung.md) · [Geräte erproben](docs/e
 
 ## What you need
 
-- openccu-lite 3.0.0 or later
+- openccu-lite 3.0.0 or later. The add-on does not work with OpenCCU, RaspberryMatic or the CCU3's own firmware
 - an EnOcean gateway for 868 MHz that speaks ESP3, plugged into the central unit or somewhere in the network: [which one, and what to enter](docs/guide.md#2-the-gateway)
 
 ## Installation

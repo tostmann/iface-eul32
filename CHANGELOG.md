@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Devices and their channels can get another name on the settings page. It shows the names that openccu-lite has, also those that somebody gave elsewhere
+- On the settings page the gateway comes first until it is connected
+
 ## 0.1.0-beta.2
 
 The first version for everybody.

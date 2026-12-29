@@ -4,8 +4,10 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -17,10 +19,13 @@ import (
 	"unicode/utf8"
 )
 
-// Names live in the system's metadata (scope meta:interface). The addon gives a device its first name; after that it is the
-// user's and never written again.
+// Names live in the system's metadata (scope meta:interface). The addon gives a device its first name. After that it is the user's,
+// who changes it on the settings page or elsewhere, and the addon writes it only when told to.
 
-var tokens = "/run/occulite/addon-tokens/" + addonID // with .api for the system's data; without it for the addon's own matters
+var (
+	tokens     = cmp.Or(os.Getenv("OCULITE_TOKENS"), "/run/occulite/addon-tokens") + "/" + addonID // with .api for the system's data; without it for the addon's own matters
+	localToken = cmp.Or(os.Getenv("OCULITE_STATE"), "/usr/local/etc/occulite") + "/local-token"    // with it every program on the system may read names
+)
 
 func apiBase() string {
 	if s := os.Getenv("OCULITE_API"); s != "" {
@@ -33,11 +38,11 @@ func apiBase() string {
 type systemJob struct {
 	method, path, token string
 	body                M
-	done                func() // after it was taken; called with the hub's lock
+	done                func(error) // nil: it was taken; called with the hub's lock
 }
 
 // naming is a write to the names.
-func naming(body M, done func()) systemJob {
+func naming(body M, done func(error)) systemJob {
 	return systemJob{http.MethodPost, "/api/meta/v1/interfaces/" + ifaceName + "/objects:bulk", tokens + ".api", body, done}
 }
 
@@ -53,9 +58,9 @@ func (h *hub) name(d *device) {
 	if d.Named {
 		return
 	}
-	h.enqueue(naming(M{"set": d.names(-1)}, func() {
-		if h.devices[d.Sender] != d {
-			return // gone in the meantime
+	h.enqueue(naming(M{"set": d.names(-1)}, func(err error) {
+		if err != nil || h.devices[d.Sender] != d {
+			return // not taken, or gone in the meantime
 		}
 		d.Named = true
 		if err := h.saveDevices(); err != nil {
@@ -73,27 +78,120 @@ func (h *hub) nameChannels(d *device, from int) {
 func (d *device) names(from int) M {
 	set := M{}
 	if from < 0 {
-		set[ifaceName+"."+d.Address] = M{"name": d.Name}
+		set[d.ref(-1)] = M{"name": d.Name}
 	}
 	for i := max(from, 1); i < len(d.Channels); i++ {
-		name := d.Name
-		if sign := d.p.Channels[min(i, len(d.p.Channels))-1].Name; sign != "" {
-			name += " " + sign // what the maker calls the key
-		} else if len(d.Channels) > 2 || d.p.Grow > 0 {
-			name = fmt.Sprintf("%s %d", d.Name, i)
-		}
-		set[fmt.Sprintf("%s.%s:%d", ifaceName, d.Address, i)] = M{"name": name}
+		set[d.ref(i)] = M{"name": d.Name + d.ending(i)}
 	}
 	return set
 }
 
+// ref is how the system's metadata call the device, -1, or a channel.
+func (d *device) ref(ch int) string {
+	if ch < 0 {
+		return ifaceName + "." + d.Address
+	}
+	return fmt.Sprintf("%s.%s:%d", ifaceName, d.Address, ch)
+}
+
+// ending is what a channel has behind the name of the device until somebody gives it a name of its own.
+func (d *device) ending(ch int) string {
+	if sign := d.sign(ch); sign != "" {
+		return " " + sign
+	}
+	if len(d.Channels) > 2 || d.p.Grow > 0 {
+		return fmt.Sprintf(" %d", ch)
+	}
+	return ""
+}
+
+// sign is what the maker calls the key of a channel, "" if it is none.
+func (d *device) sign(ch int) string { return d.p.Channels[min(ch, len(d.p.Channels))-1].Name }
+
+// rename gives the device, -1, and its channels the names the user wants. The answer waits a moment until the system has taken
+// them: the page shows what it finds there. With the hub's lock.
+func (h *hub) rename(d *device, names map[int]string) (any, error) {
+	for _, name := range names {
+		if strings.TrimSpace(name) == "" {
+			return nil, errors.New("a name is needed")
+		}
+		if err := checkName(name); err != nil {
+			return nil, err
+		}
+	}
+	if len(names) == 0 {
+		return "", nil
+	}
+	set := M{}
+	if !d.Named { // the system has not taken the first names yet. By themselves they could go out later, over these
+		set = d.names(-1)
+	}
+	for ch, name := range names {
+		set[d.ref(ch)] = M{"name": name}
+	}
+	taken := make(chan error, 1)
+	h.enqueue(naming(M{"set": set}, func(err error) {
+		if err == nil && h.devices[d.Sender] == d {
+			d.Name, d.Named = cmp.Or(names[-1], d.Name), true
+			if err := h.saveDevices(); err != nil {
+				log.Printf("save devices: %v", err)
+			}
+		}
+		taken <- err
+	}))
+	return later(func() (any, error) {
+		select {
+		case err := <-taken:
+			if err != nil {
+				return nil, asFault(err)
+			}
+			return "", nil
+		case <-time.After(namePatience):
+			return nil, &Fault{-1, "openccu-lite has not taken it yet, the addon goes on trying for some minutes"}
+		}
+	}), nil
+}
+
 // forget drops the names of a device that is no more. With the hub's lock.
 func (h *hub) forget(d *device) {
-	keys := []string{ifaceName + "." + d.Address}
+	keys := []string{d.ref(-1)}
 	for i := 1; i < len(d.Channels); i++ {
-		keys = append(keys, fmt.Sprintf("%s.%s:%d", ifaceName, d.Address, i))
+		keys = append(keys, d.ref(i))
 	}
 	h.enqueue(naming(M{"delete": keys}, nil))
+}
+
+// namesNow are the names as the system has them, by address, a channel's as EO…:1. nil: it does not tell them.
+func namesNow(ctx context.Context) map[string]string {
+	token, err := os.ReadFile(localToken)
+	if err != nil {
+		return nil
+	}
+	rq, err := http.NewRequestWithContext(ctx, http.MethodGet, apiBase()+"/api/meta/v1/objects", nil)
+	if err != nil {
+		return nil
+	}
+	rq.Header.Set("Authorization", "Bearer "+string(bytes.TrimSpace(token)))
+	rs, err := (&http.Client{Timeout: 3 * time.Second}).Do(rq)
+	if err != nil {
+		return nil
+	}
+	defer rs.Body.Close()
+	var all struct {
+		Objects map[string]struct {
+			Name string `json:"name"`
+		} `json:"objects"`
+	}
+	if rs.StatusCode != http.StatusOK || json.NewDecoder(rs.Body).Decode(&all) != nil {
+		return nil
+	}
+	names := map[string]string{}
+	for ref, o := range all.Objects {
+		if address, ours := strings.CutPrefix(ref, ifaceName+"."); ours {
+			names[address] = o.Name
+		}
+	}
+	return names
 }
 
 const notice = "/api/system/v1/addon-notices/gateway"
@@ -141,16 +239,16 @@ func (h *hub) tellSystem(ctx context.Context) {
 			case <-ctx.Done():
 			case <-h.more:
 			}
-		} else if h.request(ctx, *j) && j.done != nil {
+		} else if err := h.request(ctx, *j); j.done != nil {
 			h.mu.Lock()
-			j.done()
+			j.done(err)
 			h.mu.Unlock()
 		}
 	}
 }
 
 // request tries for some minutes: at a start of the system the addon may be there first.
-func (h *hub) request(ctx context.Context, j systemJob) bool {
+func (h *hub) request(ctx context.Context, j systemJob) error {
 	encoded, _ := json.Marshal(j.body)
 	last := ""
 	for attempt := 0; attempt < 40; attempt++ {
@@ -160,7 +258,7 @@ func (h *hub) request(ctx context.Context, j systemJob) bool {
 			rq, err = http.NewRequestWithContext(ctx, j.method, apiBase()+j.path, bytes.NewReader(encoded))
 			if err != nil {
 				log.Printf("system: %v", err)
-				return false
+				return err
 			}
 			rq.Header.Set("Authorization", "Bearer "+string(bytes.TrimSpace(token)))
 			rq.Header.Set("Content-Type", "application/json")
@@ -168,13 +266,13 @@ func (h *hub) request(ctx context.Context, j systemJob) bool {
 			if rs, err = httpClient.Do(rq); err == nil {
 				rs.Body.Close()
 				if rs.StatusCode/100 == 2 || rs.StatusCode == http.StatusNotModified || rs.StatusCode == http.StatusNotFound && j.method == http.MethodDelete { // nothing to change
-					return true
+					return nil
 				}
 				err = fmt.Errorf("HTTP %s", rs.Status)
 				switch rs.StatusCode {
 				case http.StatusBadRequest, http.StatusUnprocessableEntity, http.StatusNotImplemented:
 					log.Printf("system: %s refused: %v", j.path, err)
-					return false
+					return fmt.Errorf("openccu-lite refused it: %w", err)
 				}
 			}
 		}
@@ -184,12 +282,15 @@ func (h *hub) request(ctx context.Context, j systemJob) bool {
 		}
 		select {
 		case <-ctx.Done():
-			return false
+			return ctx.Err()
 		case <-time.After(systemPause):
 		}
 	}
 	log.Printf("system: %s given up until the next start", j.path)
-	return false
+	return errors.New("openccu-lite does not answer")
 }
 
-var systemPause = 5 * time.Second
+var (
+	systemPause  = 5 * time.Second
+	namePatience = 3 * time.Second // … of somebody who has renamed a device; the page itself waits for 5 s
+)

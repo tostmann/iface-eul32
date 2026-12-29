@@ -17,7 +17,7 @@ Words of openccu-lite are in *italics* here, words of the add-on's settings page
 
 ## 1. Installation
 
-You need openccu-lite 3.0.0 or later. Only an administrator can install the add-on and set it up.
+You need openccu-lite 3.0.0 or later. The add-on does not work with OpenCCU, RaspberryMatic or the CCU3's own firmware. Only an administrator can install the add-on and set it up.
 
 1. Download the package for your system from the [releases](https://github.com/tostmann/iface-eul32/releases): `aarch64` for a CCU3 and for a Raspberry Pi 3 or 4, `x86_64` for a virtual machine, `armv7l` only for systems with 32 bits. Do not unpack it.
 2. Open *Addons* in openccu-lite. At the very bottom, under *Install addon*, choose the file and press *Install*.
@@ -48,13 +48,15 @@ The page suggests the serial ports it finds. Tested with: EUL32. If you use anot
 
 Plug the gateway into the central unit if its radio reaches your devices from there. Through the network everything takes a little longer, with the EUL32 0.1 to 0.2 seconds, now and then more. Radiator valves and room panels can miss an answer that way, and blinds that only know keys stop less precisely.
 
-Enter the port or the address further down on the settings page, under “Gateway”, and press “Save and connect”:
+Enter the port or the address on the settings page, under “Gateway”, and press “Save and connect”:
 
 ![Under “Gateway” the field “Serial port or TCP address” says tcp://192.168.1.20:2329, and below it is the button “Save and connect”](img/en/gateway.png)
 
 At its top the page then says “Connected to …” and as which ID the gateway sends:
 
 ![In a green frame: “Connected to tcp://192.168.1.20:2329” and “sends as FF:A1:B2:00”, below it the button “Start pairing for a minute”](img/en/connected.png)
+
+If you want to enter another gateway later, “Gateway” is below the devices.
 
 A serial port must belong to this add-on alone. In the network PioTek's multigateway serves one program only and the EUL32 up to four at once. The EUL32 asks none of them for a password: whoever is in your network can listen and send through it.
 
@@ -79,6 +81,10 @@ EnOcean devices differ in how they get to know a gateway. This is where to look:
 3. The device appears under “Pair a device” with its profile and the result. If it needs an answer from the gateway, it has got it.
 
    ![Under “Pair a device” stands 05:A1:B2:11 with the profile D2-01-0E and the result “Paired.”](img/en/paired.png)
+
+4. Press “Stop pairing”, or wait until the minute is over. The device is under “Devices” then, called after what it is, and “Name” is open already: give it a name of your own, and its channels too if you like, and press “Save”. A channel without a name of its own is called like the device, with its number or key behind it if there are several.
+
+   ![Under “Devices”, at a switch with a meter, “Name” is open. The fields “Name” and “Channel 1, switch” say Floor lamp, and below them is the button “Save”](img/en/name.png)
 
 Some devices forget the gateway if they are paired a second time. If yours does not obey any more afterwards, pair it once more.
 
@@ -134,7 +140,7 @@ Click a device and then the gear in its card, or hold the device for a good seco
 
 <img src="img/en/assign.png" width="632" alt="The floor lamp with its name and display name; ticked are “In my favorites” and the room Living room">
 
-openccu-lite takes over the name you enter when you add a device. Devices that introduce themselves are called after their profile and their ID at first. The *Display name in Control* counts only there, and only for your own account. If you want to change the name for everybody, openccu-lite points you to Homematic Manager, which is in the list of *Addons*.
+**The name** can be changed at any time: open “Name” at the device on the settings page. It counts in all of openccu-lite and for everybody. Channels that are called after the device go along, and each can have a name of its own instead. The *Display name in Control* counts only there, and only for your own account.
 
 Then Control looks like this:
 
