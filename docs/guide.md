@@ -2,18 +2,35 @@
 
 *[Deutsch](anleitung.md)*
 
-1. [The gateway](#1-the-gateway)
-2. [Adding devices](#2-adding-devices)
-3. [What the devices show](#3-what-the-devices-show)
-4. [Settings](#4-settings)
-5. [Exchanging a device or the gateway](#5-exchanging-a-device-or-the-gateway)
-6. [Backup, update, removal](#6-backup-update-removal)
-7. [If something does not work](#7-if-something-does-not-work)
-8. [Limits](#8-limits)
+1. [Installation](#1-installation)
+2. [The gateway](#2-the-gateway)
+3. [Adding devices](#3-adding-devices)
+4. [Name, room, Control](#4-name-room-control)
+5. [What the devices show](#5-what-the-devices-show)
+6. [Settings](#6-settings)
+7. [Exchanging a device or the gateway](#7-exchanging-a-device-or-the-gateway)
+8. [Backup, update, removal](#8-backup-update-removal)
+9. [If something does not work](#9-if-something-does-not-work)
+10. [Limits](#10-limits)
 
-What stands in “quotation marks” here is a word on the settings page. You find that page in openccu-lite under *Addons*, at “EnOcean”. Every account can look at it, only an administrator can change something.
+Words of openccu-lite are in *italics* here, words of the add-on's settings page in “quotation marks”. The pictures show openccu-lite 3.0.3 and a house with simulated devices.
 
-## 1. The gateway
+## 1. Installation
+
+You need openccu-lite 3.0.0 or later. Only an administrator can install the add-on and set it up.
+
+1. Download the package for your system from the [releases](https://github.com/tostmann/iface-eul32/releases): `aarch64` for a CCU3 and for a Raspberry Pi 3 or 4, `x86_64` for a virtual machine, `armv7l` only for systems with 32 bits. Do not unpack it.
+2. Open *Addons* in openccu-lite. At the very bottom, under *Install addon*, choose the file and press *Install*.
+
+   ![At the very bottom of the page Addons: the file is chosen, and next to it is the button Install](img/en/install.png)
+
+3. Choose EnOcean in the list above. Next to it you see whether the add-on is running, and *Settings* opens its settings page.
+
+   ![EnOcean in the list, next to it “Running”, the version and the button Settings](img/en/installed.png)
+
+On the settings page the gateway comes first, then the devices. Every account can look at that page.
+
+## 2. The gateway
 
 The add-on works with EnOcean gateways for 868 MHz that speak ESP3, the serial protocol of EnOcean's TCM modules, at 57600 baud:
 
@@ -31,11 +48,19 @@ The page suggests the serial ports it finds. Tested with: EUL32. If you use anot
 
 Plug the gateway into the central unit if its radio reaches your devices from there. Through the network everything takes a little longer, with the EUL32 0.1 to 0.2 seconds, now and then more. Radiator valves and room panels can miss an answer that way, and blinds that only know keys stop less precisely.
 
-Press “Save and connect”. The page then says “Connected to …” and as which ID the gateway sends. A serial port must belong to this add-on alone. In the network PioTek's multigateway serves one program only and the EUL32 up to four at once. The EUL32 asks none of them for a password: whoever is in your network can listen and send through it.
+Enter the port or the address further down on the settings page, under “Gateway”, and press “Save and connect”:
+
+![Under “Gateway” the field “Serial port or TCP address” says tcp://192.168.1.20:2329, and below it is the button “Save and connect”](img/en/gateway.png)
+
+At its top the page then says “Connected to …” and as which ID the gateway sends:
+
+![In a green frame: “Connected to tcp://192.168.1.20:2329” and “sends as FF:A1:B2:00”, below it the button “Start pairing for a minute”](img/en/connected.png)
+
+A serial port must belong to this add-on alone. In the network PioTek's multigateway serves one program only and the EUL32 up to four at once. The EUL32 asks none of them for a password: whoever is in your network can listen and send through it.
 
 If the gateway is away for five minutes, openccu-lite shows a message on its status page.
 
-## 2. Adding devices
+## 3. Adding devices
 
 EnOcean devices differ in how they get to know a gateway. This is where to look:
 
@@ -53,6 +78,8 @@ EnOcean devices differ in how they get to know a gateway. This is where to look:
 2. Press the teach-in key of the device, or do whatever its manual says.
 3. The device appears under “Pair a device” with its profile and the result. If it needs an answer from the gateway, it has got it.
 
+   ![Under “Pair a device” stands 05:A1:B2:11 with the profile D2-01-0E and the result “Paired.”](img/en/paired.png)
+
 Some devices forget the gateway if they are paired a second time. If yours does not obey any more afterwards, pair it once more.
 
 ### Devices that only send
@@ -61,7 +88,9 @@ Some devices forget the gateway if they are paired a second time. If yours does 
 2. Reload the page. The device is under “Heard, not added yet”, with its ID and the strength of its signal. Devices of your neighbours can be there too.
 3. Enter the profile, such as `F6-02-01` for a rocker switch with two rockers, and a name. Press “Add”.
 
-You do not know the profile? It is in the data sheet. “What could it be?” shows what its last telegram means in each profile.
+   ![Under “Heard, not added yet” stand a rocker switch and a window contact, each with a profile, a name and the button “Add”](img/en/heard.png)
+
+For rocker switches and window contacts the page suggests a profile. Otherwise it is in the data sheet. “What could it be?” shows what its last telegram means in each profile.
 
 ### Actuators that learn a sender
 
@@ -71,6 +100,9 @@ These actuators obey every sender they have learned, and most of them do not say
 2. Choose the kind, such as `ELTAKO-SWITCH` or `CENTRAL-BLIND`. [All kinds](devices.md#actuators-without-a-profile-of-their-own-and-switches-the-add-on-plays). For an actuator that never reports, open “Add a device by its sender ID, or without one” and leave the ID empty.
 3. Set the actuator to learn, as its manual says. For Eltako's actuators the gateway is what their manuals call a controller, or GFVS.
 4. Open “Whom it obeys” at the device and press “Send the teach-in telegram” **once**.
+
+   ![Under “Devices”, at the hall light, “Whom it obeys” is open, with the button “Send the teach-in telegram”](img/en/learn.png)
+
 5. See whether it reports what it does. Without these confirmation telegrams the add-on only knows what it has ordered, not what has happened. On Eltako's FSR61NP and FSR71NP they are off when the actuator is new, and it should switch them on by itself when it learns a controller. If the page still says “It has never sent anything”, switch them on by hand, as its manual says.
 6. Blinds: open “Settings” and enter how long the blind takes all the way up and down. The add-on calculates its position from that.
 
@@ -94,7 +126,21 @@ The add-on can also encrypt what it sends to the actuators that learn a sender, 
 
 Choose one of the kinds `VIRTUAL-…` under “Add a device by its sender ID, or without one”, and leave the ID empty: four keys, a switch with one key for on and one for off, a key that stays pressed, a window contact, or a blind that knows only keys. Then set the other device to learn and operate the new one in openccu-lite. Whatever has learned it obeys it.
 
-## 3. What the devices show
+## 4. Name, room, Control
+
+New devices are on openccu-lite's page *Control*, under *Unassigned channels*. The tag at the bottom left leads there. The pencil next to it makes rooms; a new openccu-lite has none yet.
+
+Click a device and then the gear in its card, or hold the device for a good second. This is where it gets its room and becomes one of your *Favorites*:
+
+<img src="img/en/assign.png" width="632" alt="The floor lamp with its name and display name; ticked are “In my favorites” and the room Living room">
+
+openccu-lite takes over the name you enter when you add a device. Devices that introduce themselves are called after their profile and their ID at first. The *Display name in Control* counts only there, and only for your own account. If you want to change the name for everybody, openccu-lite points you to Homematic Manager, which is in the list of *Addons*.
+
+Then Control looks like this:
+
+![Favorites with six devices: climate and radiator in the bathroom with their temperatures, floor lamp on with 42 W, hall light on, kitchen blind 60 % open, kitchen window open](img/en/control.png)
+
+## 5. What the devices show
 
 - `UNREACH` says that a device is missed. An actuator with a D2 profile is asked after every order; if it does not answer, that takes about six seconds. Others, such as Eltako's, cannot be asked: they are missed after two orders in a row without a confirmation. Sensors are missed when they have been silent for three times as long as usual. Devices that only send when something happens, such as rocker switches, are not watched. `STICKY_UNREACH` stays until somebody confirms it.
 - `WORKING` says that an order is on its way, or that the device is still moving or dimming.
@@ -103,15 +149,15 @@ Choose one of the kinds `VIRTUAL-…` under “Add a device by its sender ID, or
 - Rocker switches have a channel for each key, with `PRESS_SHORT`, `PRESS_LONG` and `PRESS_LONG_RELEASE`.
 - Whoever operates a device by hand has the last word. The add-on shows what the device reports.
 
-## 4. Settings
+## 6. Settings
 
 Each device has them under “Settings”, and they are its `MASTER` paramset too. Some examples: after which time a key press is long, when a device counts as unreachable, a correction for temperature and humidity, how long a blind takes, who keeps the set point of a radiator valve.
 
 “Settings in the device” stand in the actuator itself, such as what it does after a power failure. Most actuators do not tell them, so the page shows what was saved here last.
 
-## 5. Exchanging a device or the gateway
+## 7. Exchanging a device or the gateway
 
-**A device is broken.** Pair the new one, or let it send something if it is a sensor or a switch. Then open “Exchange” at the *old* device and choose the new one. It gets the address, the name and the settings.
+**A device is broken.** Pair the new one, or let it send something if it is a sensor or a switch. Then open “Exchange” at the **old** device and choose the new one. It gets the address, the name and the settings.
 
 **The gateway is broken.** Actuators obey the ID of the gateway they have learned. A new gateway can take over that ID:
 
@@ -123,13 +169,13 @@ An EUL32 takes a new ID as often as you like, older gateways such as the USB 300
 
 Devices that were paired with Smart Acknowledge, such as some radiator valves, know the module itself and have to be paired again.
 
-## 6. Backup, update, removal
+## 8. Backup, update, removal
 
 - The devices, their settings and the keys of devices that encrypt are in openccu-lite's backup. **Whoever has the backup has the keys.** The program itself is not: install the add-on again after a restore.
-- An update keeps the devices, their settings and the last values.
+- Install an update like the first package. The devices, their settings and the last values stay.
 - Removing the add-on removes its devices and settings. The actuators still know the gateway.
 
-## 7. If something does not work
+## 9. If something does not work
 
 | What you see | What it can be |
 |---|---|
@@ -144,7 +190,7 @@ Devices that were paired with Smart Acknowledge, such as some radiator valves, k
 
 **The report.** An administrator finds it under “If something does not work”, while no pairing is running: how the gateway and the devices are, what was heard and sent of late, and the end of the log. IDs and names are replaced by numbers, only the first byte of an ID stays, and keys are left out. Read it, save it as a file, and attach it to an [issue](https://github.com/tostmann/iface-eul32/issues). Do that soon: the report goes back 1000 telegrams at most, and not beyond the last start of the add-on.
 
-## 8. Limits
+## 10. Limits
 
 - The gateway may send for 36 seconds within an hour, that is the rule for this frequency. If the gateway has a TCM 515, the page shows how much of it is used.
 - A device that never reports can miss an order without anybody noticing. A blind then stands somewhere else than the add-on believes, until it has been at one of its ends. The same happens when somebody operates it at the wall.

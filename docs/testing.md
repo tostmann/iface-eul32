@@ -19,7 +19,7 @@ Please do not test with anything that can do harm if it does the wrong thing: a 
 
 Take one device at a time.
 
-1. **Add it.** Which way of the [guide](guide.md#2-adding-devices) worked, and at which try?
+1. **Add it.** Which way of the [guide](guide.md#3-adding-devices) worked, and at which try?
 2. **Operate it from openccu-lite**, ten times, with a few seconds in between. Did it obey each time? Was the state right afterwards?
 3. **Operate it by hand**, ten times. Did openccu-lite show it?
 4. **Blinds:** all the way up and down, then to 50 %, 20 % and 80 %, and a stop on the way. Does it stand where the page says?

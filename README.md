@@ -1,12 +1,14 @@
 # iface-eul32
 
-EnOcean for [openccu-lite](https://openccu-lite.de). Rocker switches, sensors, actuators, blinds and radiator valves become devices of an interface of their own, `EnOcean`.
+EnOcean for [openccu-lite](https://openccu-lite.de). Rocker switches, sensors, actuators, blinds and radiator valves become devices of an interface of their own, `EnOcean`. This is how they look on openccu-lite's page *Control*, here with simulated devices:
+
+![Favorites on the page Control: a climate sensor, a radiator valve, a floor lamp, a light, a blind and a window contact](docs/img/en/control.png)
 
 It works with EnOcean gateways that speak ESP3, the serial protocol of EnOcean's TCM modules, on USB or in the network: the [EUL32](https://busware.de/products/eul/), the USB 300, PioTek's FAM-USB 515 and multigateway (MGW), and others with a TCM 310 or TCM 515.
 
 **Tested with:** EUL32, on USB and in the network.
 
-Deutsch: [Anleitung](docs/anleitung.md) · [Geräte erproben](docs/erproben.md)
+Deutsch: [Anleitung mit Bildern](docs/anleitung.md) · [Geräte erproben](docs/erproben.md)
 
 > **Beta.** Checked with a real rocker switch and with simulated sensors, actuators, blinds and valves, over the air. Now it is the turn of real devices: [tell us how yours do](docs/testing.md).
 
@@ -33,13 +35,15 @@ Deutsch: [Anleitung](docs/anleitung.md) · [Geräte erproben](docs/erproben.md)
 ## What you need
 
 - openccu-lite 3.0.0 or later
-- an EnOcean gateway for 868 MHz that speaks ESP3, plugged into the central unit or somewhere in the network: [which one, and what to enter](docs/guide.md#1-the-gateway)
+- an EnOcean gateway for 868 MHz that speaks ESP3, plugged into the central unit or somewhere in the network: [which one, and what to enter](docs/guide.md#2-the-gateway)
 
 ## Installation
 
 1. Download the package for your system from the [releases](https://github.com/tostmann/iface-eul32/releases): `aarch64` for a CCU3 and for a Raspberry Pi 3 or 4, `x86_64` for a virtual machine.
-2. In openccu-lite, open *Addons*, choose the file under *Install addon* and press *Install*.
-3. Open the settings of “EnOcean” there, and follow the [guide](docs/guide.md).
+2. In openccu-lite, open *Addons*, choose the file under *Install addon* at the very bottom, and press *Install*.
+3. Choose EnOcean in the list there and open its *Settings*.
+
+The [guide](docs/guide.md#1-installation) shows this with pictures, and how to set up the gateway and the devices.
 
 `armv7l` is for systems with 32 bits only.
 
@@ -55,4 +59,4 @@ The table of the profiles, `src/profiles.json`, is generated, and the generator 
 
 ## Licence
 
-GPL-2.0-or-later, see [LICENSE](LICENSE), except for the table of the profiles, `src/profiles.json`. That is free for non-commercial purposes only: read [NOTICE.md](NOTICE.md) before you use it in something that is sold.
+GPL-2.0-or-later, see [LICENSE](LICENSE), with two exceptions. The table of the profiles, `src/profiles.json`, is free for non-commercial purposes only: read [NOTICE.md](NOTICE.md) before you use it in something that is sold. The pictures in `docs/img` show openccu-lite's interface and symbols made by others: see [docs/img/README.md](docs/img/README.md).

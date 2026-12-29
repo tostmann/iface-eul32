@@ -19,7 +19,7 @@ Bitte nichts nehmen, was Schaden anrichten kann, wenn es das Falsche tut: eine H
 
 Ein Gerät nach dem anderen.
 
-1. **Hinzufügen.** Welcher Weg der [Anleitung](anleitung.md#2-geräte-hinzufügen) hat geklappt, und beim wievielten Mal?
+1. **Hinzufügen.** Welcher Weg der [Anleitung](anleitung.md#3-geräte-hinzufügen) hat geklappt, und beim wievielten Mal?
 2. **Aus openccu-lite bedienen**, zehnmal, mit ein paar Sekunden dazwischen. Hat es jedes Mal gehorcht? Stimmte danach der Zustand?
 3. **Von Hand bedienen**, zehnmal. Hat openccu-lite es gezeigt?
 4. **Rollläden:** ganz hinauf und hinunter, dann auf 50 %, 20 % und 80 %, und einmal unterwegs anhalten. Steht er dort, wo die Seite es sagt?

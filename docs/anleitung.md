@@ -2,18 +2,35 @@
 
 *[English](guide.md)*
 
-1. [Das Gateway](#1-das-gateway)
-2. [Geräte hinzufügen](#2-geräte-hinzufügen)
-3. [Was die Geräte zeigen](#3-was-die-geräte-zeigen)
-4. [Einstellungen](#4-einstellungen)
-5. [Ein Gerät oder das Gateway tauschen](#5-ein-gerät-oder-das-gateway-tauschen)
-6. [Sicherung, Update, Entfernen](#6-sicherung-update-entfernen)
-7. [Wenn etwas nicht geht](#7-wenn-etwas-nicht-geht)
-8. [Grenzen](#8-grenzen)
+1. [Installation](#1-installation)
+2. [Das Gateway](#2-das-gateway)
+3. [Geräte hinzufügen](#3-geräte-hinzufügen)
+4. [Name, Raum, Bedienung](#4-name-raum-bedienung)
+5. [Was die Geräte zeigen](#5-was-die-geräte-zeigen)
+6. [Einstellungen](#6-einstellungen)
+7. [Ein Gerät oder das Gateway tauschen](#7-ein-gerät-oder-das-gateway-tauschen)
+8. [Sicherung, Update, Entfernen](#8-sicherung-update-entfernen)
+9. [Wenn etwas nicht geht](#9-wenn-etwas-nicht-geht)
+10. [Grenzen](#10-grenzen)
 
-Die Einstellungsseite des Add-ons ist englisch. Was hier „in Anführungszeichen“ steht, steht dort genau so. In openccu-lite liegt sie unter *Addons* bei „EnOcean“. Ansehen darf sie jedes Konto, ändern nur ein Administrator.
+Worte von openccu-lite stehen hier *schräg*, Worte von der Einstellungsseite des Add-ons „in Anführungszeichen“; diese Seite ist englisch. Die Bilder zeigen openccu-lite 3.0.3 und ein Haus mit nachgebildeten Geräten.
 
-## 1. Das Gateway
+## 1. Installation
+
+Nötig ist openccu-lite ab 3.0.0. Installieren und einrichten kann nur ein Administrator.
+
+1. Von der [Release-Seite](https://github.com/tostmann/iface-eul32/releases) das Paket für das System laden: `aarch64` für eine CCU3 und für einen Raspberry Pi 3 oder 4, `x86_64` für eine virtuelle Maschine, `armv7l` nur für Systeme mit 32 Bit. Nicht auspacken.
+2. In openccu-lite *Zusatzsoftware* öffnen. Ganz unten, unter *Zusatzsoftware installieren*, die Datei auswählen und *Installieren* drücken.
+
+   ![Ganz unten auf der Seite Zusatzsoftware: Die Datei ist ausgewählt, daneben ist der Knopf Installieren](img/de/install.png)
+
+3. In der Liste oben EnOcean auswählen. Daneben steht, ob das Add-on läuft, und *Einstellungen* öffnet seine Einstellungsseite.
+
+   ![EnOcean in der Liste, daneben „Läuft“, die Version und der Knopf Einstellungen](img/de/installed.png)
+
+Auf der Einstellungsseite kommt zuerst das Gateway dran, dann kommen die Geräte. Ansehen darf sie jedes Konto.
+
+## 2. Das Gateway
 
 Das Add-on arbeitet mit EnOcean-Gateways für 868 MHz, die ESP3 sprechen, das serielle Protokoll der TCM-Module von EnOcean, mit 57600 Baud:
 
@@ -31,11 +48,19 @@ Die seriellen Ports, die sie findet, schlägt die Seite vor. Getestet mit: EUL32
 
 Am besten steckt das Gateway an der Zentrale, wenn sein Funk die Geräte von dort erreicht. Übers Netz dauert alles etwas länger, beim EUL32 0,1 bis 0,2 Sekunden, ab und zu mehr. Heizkörperventile und Raumbediengeräte können so eine Antwort verpassen, und Rollläden, die nur Tasten kennen, halten ungenauer an.
 
-Dann „Save and connect“. Auf der Seite steht „Connected to …“ und mit welcher Nummer das Gateway sendet. Ein serieller Port muss dem Add-on allein gehören. Im Netz bedient das Multigateway von PioTek nur ein Programm, der EUL32 bis zu vier zugleich. Der EUL32 fragt keines nach einem Passwort: Wer in Ihrem Netz ist, kann über ihn mithören und senden.
+Den Port oder die Adresse weiter unten auf der Einstellungsseite unter „Gateway“ eintragen und „Save and connect“ drücken:
+
+![Unter „Gateway“ steht im Feld „Serial port or TCP address“ tcp://192.168.1.20:2329, darunter ist der Knopf „Save and connect“](img/de/gateway.png)
+
+Oben auf der Seite steht dann „Connected to …“ und mit welcher Nummer das Gateway sendet:
+
+![Grün umrandet: „Connected to tcp://192.168.1.20:2329“ und „sends as FF:A1:B2:00“, darunter der Knopf „Start pairing for a minute“](img/de/connected.png)
+
+Ein serieller Port muss dem Add-on allein gehören. Im Netz bedient das Multigateway von PioTek nur ein Programm, der EUL32 bis zu vier zugleich. Der EUL32 fragt keines nach einem Passwort: Wer in Ihrem Netz ist, kann über ihn mithören und senden.
 
 Ist das Gateway fünf Minuten weg, meldet openccu-lite das auf seiner Statusseite.
 
-## 2. Geräte hinzufügen
+## 3. Geräte hinzufügen
 
 EnOcean-Geräte lernen ein Gateway auf verschiedene Weise kennen:
 
@@ -53,6 +78,8 @@ EnOcean-Geräte lernen ein Gateway auf verschiedene Weise kennen:
 2. Lerntaste des Geräts drücken oder tun, was seine Anleitung sagt.
 3. Das Gerät erscheint unter „Pair a device“ mit Profil und Ergebnis. Braucht es eine Antwort des Gateways, hat es sie bekommen.
 
+   ![Unter „Pair a device“ steht 05:A1:B2:11 mit dem Profil D2-01-0E und dem Ergebnis „Paired.“](img/de/paired.png)
+
 Manche Geräte vergessen das Gateway, wenn man sie ein zweites Mal anlernt. Gehorcht es danach nicht mehr, noch einmal anlernen.
 
 ### Geräte, die nur senden
@@ -61,7 +88,9 @@ Manche Geräte vergessen das Gateway, wenn man sie ein zweites Mal anlernt. Geho
 2. Seite neu laden. Das Gerät steht unter „Heard, not added yet“, mit Nummer und Signalstärke. Dort können auch Geräte der Nachbarn stehen.
 3. Profil eintragen, etwa `F6-02-01` für einen Taster mit zwei Wippen, dazu einen Namen, dann „Add“.
 
-Das Profil steht im Datenblatt. „What could it be?“ zeigt, was das letzte Telegramm in jedem Profil bedeutet.
+   ![Unter „Heard, not added yet“ stehen ein Taster und ein Fensterkontakt, jeder mit Profil, Name und dem Knopf „Add“](img/de/heard.png)
+
+Bei Tastern und Fensterkontakten schlägt die Seite ein Profil vor. Sonst steht es im Datenblatt. „What could it be?“ zeigt, was das letzte Telegramm in jedem Profil bedeutet.
 
 ### Aktoren, die einen Sender lernen
 
@@ -71,6 +100,9 @@ Diese Aktoren gehorchen jedem Sender, den sie gelernt haben, und die meisten sag
 2. Geräteart wählen, etwa `ELTAKO-SWITCH` oder `CENTRAL-BLIND` ([alle Arten](devices.md#actuators-without-a-profile-of-their-own-and-switches-the-add-on-plays), englisch). Für einen Aktor, der nie etwas meldet, „Add a device by its sender ID, or without one“ öffnen und die Nummer leer lassen.
 3. Aktor nach seiner Anleitung in Lernbereitschaft setzen. In den Anleitungen von Eltako heißt das Gateway Controller oder GFVS.
 4. Beim Gerät „Whom it obeys“ öffnen und **einmal** „Send the teach-in telegram“ drücken.
+
+   ![Unter „Devices“ ist beim Deckenlicht „Whom it obeys“ geöffnet, darin der Knopf „Send the teach-in telegram“](img/de/learn.png)
+
 5. Nachsehen, ob er meldet, was er tut. Ohne diese Bestätigungstelegramme weiß das Add-on nur, was es befohlen hat, nicht was geschehen ist. Bei FSR61NP und FSR71NP von Eltako sind sie ab Werk aus, und der Aktor sollte sie von selbst einschalten, wenn er einen Controller lernt. Steht auf der Seite trotzdem „It has never sent anything“, von Hand einschalten, wie es in seiner Anleitung steht.
 6. Rollläden: unter „Settings“ eintragen, wie lange er ganz hinauf und ganz hinunter braucht. Daraus rechnet das Add-on seine Position.
 
@@ -94,7 +126,21 @@ Das Add-on kann auch verschlüsseln, was es an Aktoren sendet, die einen Sender 
 
 Unter „Add a device by its sender ID, or without one“ eine der Arten `VIRTUAL-…` wählen und die Nummer leer lassen: vier Tasten, ein Schalter mit einer Taste für ein und einer für aus, eine Taste, die gedrückt bleibt, ein Fensterkontakt oder ein Rollladen, der nur Tasten kennt. Dann das andere Gerät in Lernbereitschaft setzen und das neue in openccu-lite bedienen. Wer es gelernt hat, gehorcht ihm.
 
-## 3. Was die Geräte zeigen
+## 4. Name, Raum, Bedienung
+
+Neue Geräte stehen in openccu-lite auf der Seite *Bedienung* unter *Nicht zugeordnete Kanäle*. Dorthin führt das Schildchen unten links. Der Stift daneben legt Räume an; ein neues openccu-lite hat noch keine.
+
+Ein Gerät anklicken und in seiner Karte auf das Zahnrad drücken, oder das Gerät gut eine Sekunde gedrückt halten. Hier bekommt es seinen Raum und kommt zu den *Favoriten*:
+
+<img src="img/de/assign.png" width="632" alt="Die Stehlampe mit Name und Anzeigename; angehakt sind „In meinen Favoriten“ und der Raum Wohnzimmer">
+
+Den Namen, den Sie beim Hinzufügen eintragen, übernimmt openccu-lite. Geräte, die sich vorstellen, heißen zuerst nach ihrem Profil und ihrer Nummer. Der *Anzeigename in der Bedienung* gilt nur dort und nur für das eigene Konto. Wer den Namen für alle ändern will, den verweist openccu-lite auf den Homematic Manager; er steht in der Liste der *Zusatzsoftware*.
+
+Danach sieht die Bedienung so aus:
+
+![Favoriten mit sechs Geräten: Klima und Heizkörper im Bad mit Temperaturen, Stehlampe an mit 42 W, Deckenlicht an, Rollladen 60 % offen, Fenster offen](img/de/control.png)
+
+## 5. Was die Geräte zeigen
 
 - `UNREACH` heißt, dass ein Gerät vermisst wird. Einen Aktor mit einem D2-Profil fragt das Add-on nach jedem Befehl; antwortet er nicht, steht es nach rund sechs Sekunden da. Andere, etwa die von Eltako, lassen sich nicht fragen: Sie gelten nach zwei Befehlen hintereinander ohne Bestätigung als vermisst. Sensoren gelten als vermisst, wenn sie dreimal so lange geschwiegen haben wie üblich. Geräte, die nur senden, wenn etwas geschieht, etwa Taster, werden nicht überwacht. `STICKY_UNREACH` bleibt stehen, bis es jemand bestätigt.
 - `WORKING` heißt, dass ein Befehl unterwegs ist oder das Gerät noch fährt oder dimmt.
@@ -103,15 +149,15 @@ Unter „Add a device by its sender ID, or without one“ eine der Arten `VIRTUA
 - Taster haben einen Kanal je Taste, mit `PRESS_SHORT`, `PRESS_LONG` und `PRESS_LONG_RELEASE`.
 - Wer ein Gerät von Hand bedient, behält das letzte Wort. Das Add-on zeigt, was das Gerät meldet.
 
-## 4. Einstellungen
+## 6. Einstellungen
 
 Jedes Gerät hat sie unter „Settings“, sie sind zugleich sein `MASTER`-Paramset. Einige Beispiele: ab wann ein Tastendruck lang ist, wann ein Gerät als nicht erreichbar gilt, eine Korrektur für Temperatur und Feuchte, wie lange ein Rollladen fährt, wer bei einem Heizkörperventil den Sollwert hält.
 
 „Settings in the device“ stehen im Aktor selbst, etwa was er nach einem Stromausfall tut. Die meisten Aktoren verraten sie nicht; die Seite zeigt dann, was von hier zuletzt gespeichert wurde.
 
-## 5. Ein Gerät oder das Gateway tauschen
+## 7. Ein Gerät oder das Gateway tauschen
 
-**Ein Gerät ist kaputt.** Das neue anlernen oder, wenn es ein Sensor oder Taster ist, einmal senden lassen. Dann beim *alten* Gerät „Exchange“ öffnen und das neue auswählen. Es bekommt Adresse, Namen und Einstellungen.
+**Ein Gerät ist kaputt.** Das neue anlernen oder, wenn es ein Sensor oder Taster ist, einmal senden lassen. Dann beim **alten** Gerät „Exchange“ öffnen und das neue auswählen. Es bekommt Adresse, Namen und Einstellungen.
 
 **Das Gateway ist kaputt.** Aktoren gehorchen der Nummer des Gateways, das sie gelernt haben. Ein neues Gateway kann sie übernehmen:
 
@@ -123,13 +169,13 @@ Ein EUL32 lässt sich so oft umstellen, wie man will, ältere Gateways wie der U
 
 Geräte, die mit Smart Acknowledge angelernt sind, etwa manche Heizkörperventile, kennen das Funkmodul selbst und müssen neu angelernt werden.
 
-## 6. Sicherung, Update, Entfernen
+## 8. Sicherung, Update, Entfernen
 
 - Geräte, Einstellungen und die Schlüssel verschlüsselnder Geräte liegen in der Sicherung von openccu-lite. **Wer die Sicherung hat, hat die Schlüssel.** Das Programm selbst ist nicht dabei: Nach dem Wiederherstellen das Add-on noch einmal installieren.
-- Ein Update behält Geräte, Einstellungen und die letzten Werte.
+- Ein Update wird installiert wie das erste Paket. Geräte, Einstellungen und die letzten Werte bleiben.
 - Wer das Add-on entfernt, entfernt seine Geräte und Einstellungen. Die Aktoren kennen das Gateway weiter.
 
-## 7. Wenn etwas nicht geht
+## 9. Wenn etwas nicht geht
 
 | Was zu sehen ist | Woran es liegen kann |
 |---|---|
@@ -144,7 +190,7 @@ Geräte, die mit Smart Acknowledge angelernt sind, etwa manche Heizkörperventil
 
 **Der Bericht.** Ein Administrator findet ihn unter „If something does not work“, solange nicht angelernt wird: wie es dem Gateway und den Geräten geht, was zuletzt gehört und gesendet wurde, und das Ende des Protokolls. Nummern und Namen sind darin durch Zahlen ersetzt, nur das erste Byte einer Nummer bleibt, und Schlüssel fehlen. Lesen, als Datei speichern und an ein [Issue](https://github.com/tostmann/iface-eul32/issues) hängen, gern auf Deutsch. Bald tun: Er reicht höchstens 1000 Telegramme zurück und nie weiter als bis zum letzten Start des Add-ons.
 
-## 8. Grenzen
+## 10. Grenzen
 
 - Das Gateway darf 36 Sekunden je Stunde senden, das ist die Regel für diese Frequenz. Steckt im Gateway ein TCM 515, zeigt die Seite, wie viel davon verbraucht ist.
 - Ein Gerät, das nie etwas meldet, kann einen Befehl überhören, ohne dass es jemand merkt. Ein Rollladen steht dann woanders, als das Add-on glaubt, bis er an einem Ende war. Dasselbe geschieht, wenn ihn jemand an der Wand bedient.
