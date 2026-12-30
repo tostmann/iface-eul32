@@ -554,6 +554,9 @@ func (h *hub) awake(d *device, readings []reading, now time.Time) {
 	case since >= stuck && !v.Open && !v.Summer && d.Profile == "A5-20-04" && now.Hour() >= 10 && now.Hour() < 17: // the others do that by themselves, and now nobody sleeps
 		v.Run = true
 	}
+	if h.answersWith(d, listens) {
+		return
+	}
 	h.answer(d, f, now)
 }
 

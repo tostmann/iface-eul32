@@ -73,6 +73,7 @@ type wish struct {
 	atOnce      bool        // … and it did that because of the order, so what it says next is newer
 	stuck       bool        // a key could not be lifted, and that is tried again
 	byHand      bool        // somebody at the device has decided otherwise since the order went out, and it has said so
+	by          *demand     // the call that wanted it, for the report; nil: nobody did
 }
 
 // about says what an order is about: a later one takes the place of an earlier one about the same thing.
@@ -179,14 +180,15 @@ func (f *Fault) within() M { return M{"faultCode": f.Code, "faultString": f.Msg}
 // begin sends wishes. The answer to the user waits until the gateway has taken all of them. With the hub's lock.
 func (h *hub) begin(d *device, wishes ...*wish) (any, error) {
 	if len(wishes) == 0 {
+		h.remark("nothing had to be sent")
 		return "", nil
 	}
 	var results []<-chan error
 	for _, w := range wishes {
-		w.began = h.clock.Now()
+		w.began, w.by = h.clock.Now(), h.noting
 		for _, o := range d.wishes {
 			if o.ch == w.ch && o.key != w.key && about(o.key) == about(w.key) && w.move == nil {
-				h.drop(d, o) // or its next try would undo this one
+				h.over(d, o, "another order came") // or its next try would undo this one
 			}
 		}
 		o, err := h.send(d, w)
@@ -194,7 +196,7 @@ func (h *hub) begin(d *device, wishes ...*wish) (any, error) {
 			return nil, asFault(err)
 		}
 		if old := d.wishes[valueKey(w.ch, w.key)]; old != nil {
-			if old.stop != nil {
+			if h.became(old, "another order came"); old.stop != nil {
 				old.stop()
 			}
 			if w.wary = !d.p.alone() && (old.wary || old.out && !alike(old.want, w.want)); w.wary {
@@ -278,12 +280,14 @@ func (h *hub) write(d *device, ch int, values M) (any, error) {
 		if err := h.order(d, orders); err != nil {
 			return nil, asFault(err)
 		}
+		h.remark("it counts from its next report on")
 		return "", nil
 	}
 	if d.panel != nil && len(orders) > 0 {
 		if err := h.instruct(d, orders); err != nil {
 			return nil, asFault(err)
 		}
+		h.remark("it is told that when it reports next")
 		return "", nil
 	}
 	if v, ok := orders["SET_POINT_SHIFT"]; ok && math.Round(v*10) == 0 && d.p.message("set", ch, "FOLLOW_PANEL") != nil {
@@ -664,11 +668,15 @@ func rockerStatus(data byte) byte {
 // current says whether the wish still counts. With the hub's lock.
 func (d *device) current(w *wish) bool { return d.wishes[valueKey(w.ch, w.key)] == w }
 
-// drop forgets a wish, if there is one. With the hub's lock.
-func (h *hub) drop(d *device, w *wish) {
+// drop forgets a wish, for somebody at the device has decided otherwise. With the hub's lock.
+func (h *hub) drop(d *device, w *wish) { h.over(d, w, "somebody at the device has decided otherwise") }
+
+// over ends a wish, if it still counts, and says for the report what has become of it. With the hub's lock.
+func (h *hub) over(d *device, w *wish, how string) {
 	if w == nil || !d.current(w) {
 		return
 	}
+	h.became(w, how)
 	if delete(d.wishes, valueKey(w.ch, w.key)); w.stop != nil {
 		w.stop()
 	}
@@ -704,6 +712,9 @@ func (h *hub) working(d *device, ch int) {
 func (h *hub) failed(d *device, w *wish, why string) {
 	if !w.stuck {
 		log.Printf("%s:%d %s: %s", d.Address, w.ch, w.key, why)
+		if h.missing() == nil && h.locked() == nil { // else it is not about the device
+			h.trouble(d.Address, fmt.Sprintf("%s:%d %s: %s", d.Address, w.ch, w.key, why))
+		}
 	}
 	if w.msg != nil && w.msg.Once && w.want == 0 { // what runs as long as that key is down must not do so for ever
 		w.stuck = true
@@ -715,7 +726,7 @@ func (h *hub) failed(d *device, w *wish, why string) {
 			h.tell(d, w.ch, key, r.V)
 		}
 	}
-	h.drop(d, w)
+	h.over(d, w, why)
 }
 
 // taken goes on when the gateway has taken a telegram of the wish, or could not. The device may have been faster: then the wish
@@ -784,7 +795,7 @@ func (h *hub) follow(d *device, w *wish) {
 		if w.sent < 2 {
 			h.sendAgain(d, w)
 		} else {
-			h.drop(d, w)
+			h.over(d, w, "nothing it reports tells whether it has done that")
 			h.askFor(d, w.ch)
 		}
 	case w.stopsWater() && w.sent < mostSent && w.asked == 0:
@@ -820,7 +831,10 @@ func (h *hub) weigh(d *device, w *wish) {
 		h.inquire(d, w)
 	case done:
 		w.accept()
-		h.drop(d, w)
+		if !alike(w.before, w.want) { // else it may stand there without having heard anything
+			h.follows(d)
+		}
+		h.over(d, w, "done")
 		for _, q := range d.questions() { // what else has changed with it, and was not said since
 			if w.msg.More && q.ch == w.ch && !slices.Contains(q.m.Keys, w.key) && !d.Values[valueKey(q.ch, q.m.Keys[0])].T.After(w.went) {
 				h.ask(q)
@@ -831,7 +845,7 @@ func (h *hub) weigh(d *device, w *wish) {
 	case w.msg.Steps && w.last < w.want && w.sent > 1: // it knows only some speeds, and has taken the next lower one: it has said so twice
 		w.accept()
 		h.tell(d, w.ch, w.key, d.Values[valueKey(w.ch, w.key)].V)
-		h.drop(d, w)
+		h.over(d, w, "done as far as it can, it has only steps")
 	case w.sent < w.tries() && !w.byHand: // also if it stands where nobody had known it to be: somebody may have been there before, or it still did what an earlier order had wanted
 		h.sendAgain(d, w)
 	default:
@@ -1003,6 +1017,7 @@ func (h *hub) leave(d *device) {
 		d.touches = d.touches[:last]
 	}
 	for name, w := range d.wishes {
+		h.became(w, "the device was removed")
 		if delete(d.wishes, name); w.stop != nil {
 			w.stop()
 		}

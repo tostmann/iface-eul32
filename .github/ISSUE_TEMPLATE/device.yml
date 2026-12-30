@@ -58,4 +58,4 @@ body:
     id: report
     attributes:
       label: Report
-      description: “If something does not work” on the settings page, saved as a file. Read it first, then drag it in here.
+      description: From “If something does not work” on the settings page. If you have sent it from there, its number is enough. Or save it as a file, read it, and drag it in here.

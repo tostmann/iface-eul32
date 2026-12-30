@@ -47,12 +47,13 @@ func (h *hub) sendAs(d *device, offset int) error {
 	if err != nil {
 		return err
 	}
-	as, highest := d.As, h.offset
+	as, highest, why, since := d.As, h.offset, d.Learned, d.Since
 	if d.As = h.module.Base + uint32(free); d.p.apart() {
 		h.offset = max(h.offset, free)
 	}
+	d.Learned, d.Since = learnedNothing, h.clock.Now()
 	if h.saveDevices() != nil {
-		d.As, h.offset = as, highest
+		d.As, h.offset, d.Learned, d.Since = as, highest, why, since
 		return errors.New("the addon cannot store its settings")
 	}
 	h.stand(d, h.clock.Now())
@@ -136,6 +137,9 @@ func (h *hub) teach(d *device, what string) (any, error) {
 		defer h.mu.Unlock()
 		if err == nil && what == "teach" {
 			d.schooledAt, d.echo = h.clock.Now(), nil
+			if d.Learned != learnedSaid && h.devices[d.Sender] == d {
+				h.learns(d, learnedTold)
+			}
 		}
 	})
 	if err != nil {
@@ -173,9 +177,11 @@ func (h *hub) schooled(d *device, r Radio) {
 	case teachYes:
 		d.lesson = ""
 		log.Printf("%s has learned this gateway", d.Address)
+		h.learns(d, learnedSaid)
 		return
 	case teachGone:
 		d.lesson = "It knew this gateway already, and has forgotten it now. Send it the teach-in telegram once more."
+		h.learns(d, learnedGone)
 	case teachUnknown:
 		d.lesson = "It says that it is of another kind than " + d.Profile + "."
 	}
@@ -225,7 +231,7 @@ func (h *hub) unheard(d *device, w *wish) {
 			h.unconfirmed(d, w)
 		}
 		if e := d.ends[w.ch]; w.want == 0 && e != nil && e.pause <= firstRetry { // when its time is up it is tried once more
-			h.drop(d, w)
+			h.over(d, w, "it has not said so, and is told again")
 			return
 		}
 		h.done(d, w)
@@ -246,7 +252,7 @@ func (w *wish) staysOn() bool { return w.key == "LEVEL" && w.move == nil && w.be
 
 // done ends a wish as if the device had said so. With the hub's lock.
 func (h *hub) done(d *device, w *wish) {
-	h.drop(d, w)
+	h.over(d, w, "taken as done, it has not said so")
 	h.confirm(d, reading{w.ch, w.key, w.want})
 }
 
@@ -261,6 +267,7 @@ func (h *hub) unconfirmed(d *device, w *wish) {
 		}
 		if d.silent++; d.silent > 1 {
 			h.unreachable(d)
+			h.trouble(d.Address, d.Address+": two orders in a row without a confirmation")
 		}
 	})
 }

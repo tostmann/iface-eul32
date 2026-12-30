@@ -32,7 +32,7 @@ var page = template.Must(template.New("").Parse(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{{if .Wait}}<meta http-equiv="refresh" content="3">{{end}}<title>EnOcean</title><style>
 :root{color-scheme:light dark;--line:#8884;--warn:#c33}@media(prefers-color-scheme:dark){:root{--warn:#f77}}body{font:15px/1.45 system-ui,sans-serif;margin:0 auto;max-width:46rem;padding:1rem}
 h1{font-size:1.25rem;margin:0 0 .75rem}h2{font-size:1.05rem;margin:1.75rem 0 .5rem}p{margin:.5rem 0}
-input,select{font:inherit;padding:.4rem .5rem;box-sizing:border-box;width:100%}button{font:inherit;padding:.4rem .9rem}
+input,select,textarea{font:inherit;padding:.4rem .5rem;box-sizing:border-box;width:100%}button{font:inherit;padding:.4rem .9rem}
 form.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:.6rem 1rem;align-items:center}.go{grid-column:2;justify-self:start}
 .unit{display:flex;gap:.5rem;align-items:center}.unit span{white-space:nowrap}
 .state{border:1px solid var(--line);border-radius:6px;padding:.5rem .75rem;margin:.5rem 0}.bad{border-color:#c33}.good{border-color:#393}
@@ -59,6 +59,18 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 <ul class="list">{{range .Rows}}<li><div class="row"><span><strong class="id">{{.ID}}</strong> {{.Title}}</span>{{if $.May}}<form method="post" action="{{$.Self}}"><input type="hidden" name="do" value="add"><input type="hidden" name="sender" value="{{$.What.Sender}}"><input type="hidden" name="profile" value="{{.ID}}"><button aria-label="Add as {{.ID}}">Add</button></form>{{end}}</div>
 <div class="values">{{range .Values}}<span>{{.Label}} <b>{{.Text}}</b></span>{{end}}</div></li>{{end}}</ul>{{else}}<p>Its last telegram has no meaning in any profile of this version, or it has sent none but its introduction.</p>{{end}}{{end}}
 <p><a href="{{.Self}}">Back</a></p>
+{{else if .Tried}}{{with .Tried}}<h2>A telegram to {{.Name}}</h2>
+{{if .Fail}}<p class="state bad"><span class="id">{{.Telegram}}</span> did not go out: {{.Fail}}.</p>
+{{else if .Waits}}<p class="state"><span class="id">{{.Telegram}}</span> goes out when the device reports next, for until then it sleeps.</p>
+<p><a href="{{$.Self}}?tried=1">Look again</a></p>
+{{else if not .At}}<p class="state bad"><span class="id">{{.Telegram}}</span> did not go out: the device has not reported since.</p>
+{{else}}{{if .Unsure}}<p class="state bad">Nobody knows whether <span class="id">{{.Telegram}}</span> went out at {{.At}}, for the gateway did not confirm it.</p>
+{{else}}<p class="state good"><span class="id">{{.Telegram}}</span> went out at {{.At}}.</p>
+{{end}}<p>{{if .Over}}What was sent (&gt;) and heard (&lt;) in the {{.Seconds}} seconds after that{{else}}What was sent (&gt;) and heard (&lt;) so far, for another moment{{end}}, {{.Number}} is the device:</p>
+<pre>{{range .Lines}}{{.}}
+{{end}}</pre>
+<p class="dim">Pass that on together with what the device has done: that stands nowhere here. The report has these telegrams, too.</p>{{end}}{{end}}
+<p><a href="{{.Self}}">Back</a></p>
 {{else if .S}}{{if and .May (not .Pairing) (not .S.connected)}}{{template "gateway" .}}
 {{end}}{{if or .Pairing .Guests .S.connected}}<h2>Pair a device</h2>
 {{if .Pairing}}<p class="state">Pairing is on for another {{.Pairing}} s. Press the teach-in key of the device now.</p>
@@ -84,7 +96,7 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 {{if .Rooms}}<details><summary>Thermometer</summary><form class="set" method="post"><input type="hidden" name="do" value="room"><input type="hidden" name="address" value="{{.Address}}">
 <label for="{{.Address}}.r">The temperature of the room comes from</label><select id="{{.Address}}.r" name="room">{{range .Rooms}}<option value="{{.Value}}"{{if .Chosen}} selected{{end}}>{{.Text}}</option>{{end}}</select><button class="go">Save</button></form>
 <p class="dim">A program can also write ROOM_TEMPERATURE; what is chosen here goes before that.</p></details>{{end}}
-{{if or .Teach .Obeys}}<details><summary>{{if .Imitates}}What obeys it{{else}}Whom it obeys{{end}}</summary>{{if .Obeys}}<p>{{if .Imitates}}What has learned{{else}}It obeys{{end}} <span class="id">{{.Obeys}}</span>{{if .Imitates}} obeys it{{end}}: that is the gateway's ID plus {{.Offset}}.</p>{{end}}
+{{if or .Teach .Obeys}}<details><summary>{{if .Imitates}}What obeys it{{else}}Whom it obeys{{end}}</summary>{{if .Obeys}}<p>{{if .Imitates}}What has learned <span class="id">{{.Obeys}}</span> obeys it{{else}}What goes to it is sent with the ID <span class="id">{{.Obeys}}</span>{{end}}{{if .Foreign}}: that is another gateway's{{else}}: that is the gateway's ID plus {{.Offset}}{{end}}.{{with .Knows}} {{.}}.{{end}}</p>{{end}}
 {{if .Teach}}<form method="post"><input type="hidden" name="do" value="teach"><input type="hidden" name="address" value="{{.Address}}"><button>Send the teach-in telegram</button></form>
 <p class="dim">First set the device to learn, as its manual says. One telegram goes out with each click. Some devices forget the gateway if they learn it a second time.</p>{{end}}
 {{if .Learn}}<form method="post"><input type="hidden" name="do" value="learn"><input type="hidden" name="address" value="{{.Address}}"><button>Let it learn more senders</button></form>
@@ -104,6 +116,9 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 {{else if .CanEncrypt}}<p>What {{if .Imitates}}it sends{{else}}goes to it{{end}} is not encrypted: whoever records it can send it once more. Whether a device that has learned a key still obeys telegrams without one is up to the device.</p>
 <form method="post"><input type="hidden" name="do" value="encrypt"><input type="hidden" name="address" value="{{.Address}}"><button>Encrypt it, and tell the key</button></form>
 <p class="dim">Only for devices that learn encrypted sensors, such as Eltako's FAM14 and the actuators of the series 61, 62 and 71 that bear the sign for it. First set the device to learn an encrypted sensor, as its manual says, then click: its light goes out when it has the key. Then let it learn the gateway as before{{if .Teach}}, with the teach-in telegram{{else}}, by pressing the key{{end}}; behind a FAM14 that is not needed once more. The key itself goes out in clear, this one time.{{if .Teach}} Eltako describes it for rocker switches: if this device does not obey, use VIRTUAL-SWITCH or VIRTUAL-KEYS for it, they send like one.{{end}}</p>{{end}}</details>{{end}}
+{{if .Try}}<details><summary>Try a telegram</summary><form class="set" method="post"><input type="hidden" name="do" value="try"><input type="hidden" name="address" value="{{.Address}}">
+<label for="{{.Address}}.v">Telegram</label><input id="{{.Address}}.v" name="telegram" maxlength="60" required spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="A5 01 00 00 09"><button class="go">Send it to {{.Name}}</button></form>
+<p class="dim">This is for finding a fault, when somebody who knows such devices has named a telegram to you. The device does what it says, so take care with blinds, gates and valves. After that you see here what the device has answered.</p></details>{{end}}
 {{with .Number}}<details{{if .Echo}} open{{end}}><summary>{{if .None}}Its ID{{else}}Exchange{{end}}</summary>
 {{if .None}}<p>It was added without its ID, so nobody can hear what it reports. If it does report something, choose its ID here; operate it at the device to see it among those heard below.</p>
 {{range .Echo}}<form method="post"><input type="hidden" name="do" value="replace"><input type="hidden" name="address" value="{{$d.Address}}"><input type="hidden" name="by" value="{{.}}"><button>It is {{.}}, which seems to have answered</button></form>{{end}}
@@ -130,9 +145,25 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 <label for="n">Name</label><input id="n" name="name" maxlength="60"><button class="go">Add</button></form>
 <p class="dim">Leave the sender ID empty for what never sends anything: ELTAKO-… without a report, and VIRTUAL-….</p></details>{{end}}
 {{if and .May .S.connected (not .Pairing)}}{{template "gateway" .}}{{end}}{{end}}
-{{if and .May (not .Pairing)}}<h2>If something does not work</h2>
-<p>The report helps to find out why: how the gateway and the devices are, what was heard and sent of late, and the end of the log. IDs and names are numbers in it, and keys are left out.</p>
-<p><a href="{{.Self}}?report=page">Show the report</a> · <a href="{{.Self}}?report=file" download>Save it as a file</a></p>{{end}}
+{{if and .May (not .Pairing)}}<h2 id="help">If something does not work</h2>
+<p>The report helps to find out why: how the gateway and the devices are, what was ordered, heard and sent of late, and the end of the log. So it shows what your devices did and when. IDs and names are numbers in it, and keys are left out.</p>
+<p><a href="{{.Self}}?report=page">Show the report</a> · <a href="{{.Self}}?report=file" download>Save it as a file</a></p>
+{{with .Posted}}{{if .Busy}}<p class="state">The report is being sent …</p>{{else if .Fail}}<p class="state bad">The report was not sent: {{.Fail}}. {{if .Next}}The addon tries it again at {{.Next}}.{{else}}Try it again later, or save it as a file and attach it to an <a href="https://github.com/tostmann/iface-eul32/issues" target="_blank" rel="noopener noreferrer">issue</a>.{{end}}</p>{{end}}
+{{if .Number}}<p class="state{{if not (or .Busy .Fail)}} good{{end}}">The {{if or .Busy .Fail}}one before that{{else}}last report{{end}} was sent at {{.At}}. Its number is <strong class="id">{{.Number}}</strong>: name it when you write about it, for example in an <a href="https://github.com/tostmann/iface-eul32/issues" target="_blank" rel="noopener noreferrer">issue</a>.</p>{{end}}
+<form class="set" method="post"><input type="hidden" name="do" value="send">
+<label for="w">What is wrong</label><textarea id="w" name="what" rows="3" maxlength="2000" placeholder="What you have done, and what happened"></textarea>
+{{if $.Devices}}<label for="b">With which device</label><select id="b" name="address"><option value="">None in particular</option>{{range $.Devices}}<option value="{{.Address}}">{{.Name}}</option>{{end}}</select>
+{{end}}<label for="d">Its maker and model</label><input id="d" name="model" maxlength="200">
+<label for="c">Whom to answer</label><input id="c" name="contact" maxlength="200" value="{{.Contact}}" autocomplete="off" placeholder="A mail address, or your name in a forum">
+<button class="go"{{if .Busy}} disabled{{end}}>Send the report to busware.de</button></form>
+<p class="dim">busware.de makes this addon. The report goes there over an encrypted connection, together with what you enter here. It is used to find the fault. The report itself is deleted after {{$.Kept}} days; our notes on the fault may quote from it. All fields may stay empty.</p>
+<details{{if .Itself}} open{{end}}><summary>Send it by itself</summary>
+{{if .Itself}}<p>This is on{{with .Contact}}, and the report says whom to answer: {{.}}{{end}}.</p>
+<form method="post"><input type="hidden" name="do" value="reports"><input type="hidden" name="on" value="no"><button>Switch that off</button></form>
+{{else}}<p>This is off.</p>
+<form class="set" method="post"><input type="hidden" name="do" value="reports"><input type="hidden" name="on" value="yes">
+<label for="a">Whom to answer</label><input id="a" name="contact" maxlength="200" autocomplete="off" placeholder="May stay empty"><button class="go">Switch that on</button></form>{{end}}
+<p class="dim">While it is on, the same report goes to busware.de when a device does not do what it was told, when one cannot be paired, and when the addon has crashed: a few minutes later, and once a day at most. It does not go out for the same device again until that has worked once more.</p></details>{{end}}{{end}}
 <p class="dim">Version {{.S.version}}</p>{{end}}
 </body></html>{{define "key"}}<form class="add" method="post"><input type="hidden" name="do" value="key"><input type="hidden" name="sender" value="{{.}}">
 <input name="key" required spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="Key on its label, 32 digits" aria-label="Key of {{.}}"><button>Save</button></form>{{end}}{{define "gateway"}}<h2>Gateway</h2>
@@ -141,7 +172,7 @@ a{color:inherit}summary{cursor:pointer}details>*:not(summary){margin-top:.5rem}
 <datalist id="ports">{{range .Ports}}<option value="{{.}}">{{end}}</datalist>
 <button class="go">Save and connect</button></form>
 <p class="dim">It works with gateways that speak ESP3: an EUL32, a USB 300, PioTek's FAM-USB 515 and multigateway (MGW), or another one with a TCM 310 or TCM 515. On USB it is a serial port here. In the network it has an address and a port: 2329 at an EUL32, 5100 at PioTek's unless somebody has changed it. Tested with: EUL32.</p>
-<p class="dim">A serial port must belong to this addon alone. The addon opens nothing but what you enter here.</p>
+<p class="dim">A serial port must belong to this addon alone. The addon opens no other one than you enter here.</p>
 <p class="dim">A new EUL32 comes without firmware. <a href="https://install.busware.de/EUL/" target="_blank" rel="noopener noreferrer">install.busware.de/EUL</a> has two for it: with “USB-serial emulation” it is a serial port here, with “EnOcean ↔ TCP Bridge” it is in the network, at tcp://… and port 2329.</p>
 {{with .Native}}<details><summary>The ID it had before</summary><p>This gateway sends as {{$.S.base}}, the ID of another one. Before that it was {{.}}.</p>
 <form method="post"><input type="hidden" name="do" value="base"><input type="hidden" name="base" value="{{.}}"><button>Send as {{.}} again</button></form>
@@ -186,8 +217,10 @@ type settingGroup struct {
 
 type deviceRow struct {
 	Name, Address, Sender, Profile, Title, Kept, Heard, Patience, Why, Advice, Obeys string
+	Knows                                                                            string // why it should obey that
 	Encrypted                                                                        string // since then
-	Unreachable, Asked, Teach, Learn, CanEncrypt                                     bool
+	Unreachable, Asked, Teach, Learn, CanEncrypt, Try                                bool
+	Foreign                                                                          bool // it obeys another gateway
 	Imitates                                                                         bool // it is itself a rocker switch, and others obey it
 	Offset                                                                           int
 	Values                                                                           []shownValue
@@ -322,6 +355,7 @@ func deviceRows(v any, now map[string]string) []deviceRow {
 		row := deviceRow{Name: cmp.Or(now[text(m, "address")], text(m, "name")), Address: text(m, "address"), Sender: text(m, "sender"), Profile: text(m, "profile"),
 			Title: text(m, "title"), Heard: when(m["heard"]), Patience: text(m, "patience"), Why: text(m, "why"), Advice: text(m, "advice"),
 			Unreachable: m["unreachable"] == true, Asked: m["asked"] == true, Teach: m["teach"] == true, Learn: m["learn"] == true, Obeys: text(m, "obeys"),
+			Try: m["try"] == true, Foreign: m["foreign"] == true, Knows: capital(text(m, "knows")),
 			Imitates: strings.HasPrefix(text(m, "profile"), "VIRTUAL-")}
 		if rooms := structs(m["rooms"]); len(rooms) > 0 || text(m, "room") != "" {
 			own := "none"
@@ -478,13 +512,52 @@ func strangerRows(v any, now map[string]string) []strangerRow {
 	return out
 }
 
+// postedRow is what has become of the last report that was to go to the makers of the addon.
+type postedRow struct {
+	Busy, Itself                    bool
+	Number, At, Fail, Next, Contact string
+}
+
+func postedOf(s M) *postedRow {
+	m, ok := s["report"].(M)
+	if !ok {
+		return nil
+	}
+	return &postedRow{Busy: m["busy"] == true, Itself: m["by_itself"] == true, Number: text(m, "number"), At: when(m["at"]), Fail: text(m, "fail"), Next: when(m["next"]), Contact: text(m, "contact")}
+}
+
+// triedRow is the last telegram somebody has tried, and what was heard after it.
+type triedRow struct {
+	Name, Telegram, Fail, At, Number string
+	Unsure, Waits, Over              bool
+	Seconds                          any
+	Lines                            []string
+}
+
+func triedOf(v any, now map[string]string) *triedRow {
+	m, _ := v.(M)
+	if text(m, "telegram") == "" {
+		return nil
+	}
+	return &triedRow{Name: cmp.Or(now[text(m, "address")], text(m, "name")), Telegram: text(m, "telegram"), Fail: text(m, "fail"), At: when(m["at"]), Number: text(m, "number"),
+		Unsure: m["unsure"] == true, Waits: m["waits"] == true, Over: m["over"] == true, Seconds: m["seconds"], Lines: wordList(m["lines"])}
+}
+
+// capital makes a sentence of it.
+func capital(s string) string {
+	if s == "" {
+		return ""
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
 type guestRow struct{ Sender, Profile, Title, Result, At string }
 
 func guestRows(v any) (out []guestRow) {
 	for _, m := range structs(v) {
-		s := text(m, "result")
+		s := capital(text(m, "result"))
 		if s != "" {
-			s = strings.ToUpper(s[:1]) + s[1:] + "."
+			s += "."
 		}
 		out = append(out, guestRow{text(m, "sender"), text(m, "profile"), text(m, "title"), s, when(m["at"])})
 	}
@@ -739,6 +812,18 @@ func settingsPage(addon string, may func(*http.Request) bool) http.Handler {
 			if _, err := call(addon, "eul32.key", r.PostFormValue("sender"), strings.TrimSpace(r.PostFormValue("key"))); err != nil {
 				return said("The key is as it was", err)
 			}
+		case "try":
+			if _, err := call(addon, "eul32.try", r.PostFormValue("address"), r.PostFormValue("telegram")); err != nil {
+				return said("Not sent", err)
+			}
+		case "send":
+			if _, err := call(addon, "eul32.send", r.PostFormValue("address"), r.PostFormValue("what"), r.PostFormValue("model"), r.PostFormValue("contact")); err != nil {
+				return said("Not sent", err)
+			}
+		case "reports":
+			if _, err := call(addon, "eul32.reports", r.PostFormValue("on") == "yes", r.PostFormValue("contact")); err != nil {
+				return said("Not saved", err)
+			}
 		case "encrypt", "clear":
 			if _, err := call(addon, "eul32.encrypt", r.PostFormValue("address"), r.PostFormValue("do") == "encrypt"); err != nil {
 				return said("Not done", err)
@@ -765,7 +850,7 @@ func settingsPage(addon string, may func(*http.Request) bool) http.Handler {
 			if data["May"] != true {
 				code, fail = http.StatusForbidden, "Nothing was changed: only an administrator can do that."
 			} else if fail = change(r); fail == "" {
-				http.Redirect(w, r, r.URL.Path, http.StatusSeeOther)
+				http.Redirect(w, r, r.URL.Path+map[string]string{"try": "?tried=1", "send": "#help", "reports": "#help"}[r.PostFormValue("do")], http.StatusSeeOther)
 				return
 			} else {
 				code = http.StatusUnprocessableEntity
@@ -802,19 +887,28 @@ func settingsPage(addon string, may func(*http.Request) bool) http.Handler {
 			if swap, ok := s["swap"].(M); ok {
 				data["Native"] = text(swap, "native")
 			}
-			data["Wait"] = (s["connecting"] == true || pairing > 0 && r.URL.Query().Get("what") == "") && fail == "" && report == ""
+			posted := postedOf(s)
+			data["Posted"], data["Kept"] = posted, reportsKept
+			data["Wait"] = (s["connecting"] == true || pairing > 0 && r.URL.Query().Get("what") == "" || posted != nil && posted.Busy && data["May"] == true) && fail == "" && report == ""
 			if r.Method == http.MethodPost && r.PostFormValue("do") == "save" {
 				data["Endpoint"] = r.PostFormValue("endpoint") // what was typed, to correct it
 			}
 			devices, _ := call(addon, "eul32.devices")
 			strangers, _ := call(addon, "eul32.candidates")
+			var now map[string]string
+			if pairing == 0 && len(structs(devices)) > 0 {
+				now = namesNow(r.Context())
+			}
+			var tried *triedRow
+			if r.URL.Query().Get("tried") != "" && r.Method != http.MethodPost && data["May"] == true {
+				v, _ := call(addon, "eul32.tried")
+				tried = triedOf(v, now)
+			}
 			if sender := r.URL.Query().Get("what"); sender != "" && r.Method != http.MethodPost {
 				data["What"] = meaningsOf(sender, strangers)
+			} else if tried != nil {
+				data["Tried"], data["Wait"] = tried, !tried.Over && !tried.Waits && fail == "" && report == ""
 			} else {
-				var now map[string]string
-				if pairing == 0 && len(structs(devices)) > 0 {
-					now = namesNow(r.Context())
-				}
 				rows, others := deviceRows(devices, now), strangerRows(strangers, now)
 				exchanges(rows, others)
 				data["Devices"], data["Strangers"], data["Profiles"], data["Unsaid"] = rows, others, profileChoices(), now == nil

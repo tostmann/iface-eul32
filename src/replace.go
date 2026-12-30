@@ -192,8 +192,11 @@ func (h *hub) replace(d *device, by string) error {
 	if number == s.Sender {
 		s.Radio = 0
 	}
+	if s.Came, s.Since = cameByHand, h.clock.Now(); s.As != 0 {
+		s.Learned = learnedNothing
+	}
 	if !d.p.alone() && (number != s.Sender || s.As != h.module.Base) { // it was never paired; or nobody knows any more which ID it had learned
-		s.As = 0
+		s.As, s.Learned = 0, ""
 	}
 	fresh, err := makeDevice(s)
 	if err != nil {
@@ -224,6 +227,7 @@ func (h *hub) takesOver(d, n *device) error {
 		s.Radio = 0
 	}
 	s.As, s.Maker, s.Repeated = n.As, n.Maker, max(d.Repeated, n.Repeated)
+	s.Came, s.Learned, s.Since = n.Came, n.Learned, n.Since
 	if name, _, _ := splitAddress(s.Room); name == n.Address {
 		s.Room = ""
 	}

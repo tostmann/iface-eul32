@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "iface-eul32",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "name": "EnOcean",
   "summary": {
     "en": "EnOcean devices through a gateway on USB or in the network (ESP3)",
@@ -32,12 +32,12 @@
     "api_scopes": ["meta:interface"],
     "rpc_interface": {"name": "EnOcean", "port": 31323},
     "note": {
-      "en": "Apart from openccu-lite itself it only connects to the gateway you enter in the settings, by serial port or TCP.",
-      "de": "Verbindet sich außer mit openccu-lite selbst nur mit dem Gateway aus den Einstellungen, seriell oder über TCP."
+      "en": "Apart from openccu-lite itself it connects to the gateway you enter in the settings, by serial port or TCP. A report for the search for faults goes to install.busware.de if an administrator presses the button for that, and by itself only after one has switched that on.",
+      "de": "Verbindet sich außer mit openccu-lite selbst mit dem Gateway aus den Einstellungen, seriell oder über TCP. Ein Bericht für die Fehlersuche geht an install.busware.de, wenn ein Administrator auf den Knopf dafür drückt, und von selbst nur, wenn einer das eingeschaltet hat."
     },
     "technical": {
-      "en": "Interface EnOcean on 127.0.0.1:31323, no port to the network. Devices, their settings and encryption keys, what is wanted of the radiator valves, and the gateway are in /usr/local/etc/config/addons/iface-eul32 and part of the backup: whoever has the backup has the keys. The last readings are in /usr/local/addons/iface-eul32/var and are not.",
-      "de": "Schnittstelle EnOcean auf 127.0.0.1:31323, kein Port ins Netz. Geräte, ihre Einstellungen und Schlüssel, die Aufträge der Heizkörperventile und das Gateway liegen in /usr/local/etc/config/addons/iface-eul32 und sind Teil der Sicherung: Wer die Sicherung hat, hat die Schlüssel. Die letzten Messwerte liegen in /usr/local/addons/iface-eul32/var und sind es nicht."
+      "en": "Interface EnOcean on 127.0.0.1:31323, no port to the network. Reports go to install.busware.de by HTTPS and are deleted after 90 days. Devices, their settings and encryption keys, what is wanted of the radiator valves, and the gateway are in /usr/local/etc/config/addons/iface-eul32 and part of the backup: whoever has the backup has the keys. The last readings are in /usr/local/addons/iface-eul32/var and are not.",
+      "de": "Schnittstelle EnOcean auf 127.0.0.1:31323, kein Port ins Netz. Berichte gehen per HTTPS an install.busware.de und werden nach 90 Tagen gelöscht. Geräte, ihre Einstellungen und Schlüssel, die Aufträge der Heizkörperventile und das Gateway liegen in /usr/local/etc/config/addons/iface-eul32 und sind Teil der Sicherung: Wer die Sicherung hat, hat die Schlüssel. Die letzten Messwerte liegen in /usr/local/addons/iface-eul32/var und sind es nicht."
     }
   }
 }

@@ -28,7 +28,9 @@ const (
 
 type Config struct {
 	Endpoint string            `json:"endpoint"`
-	Native   map[string]string `json:"native,omitempty"` // the base ID a gateway had before it was given another one, by its own ID
+	Native   map[string]string `json:"native,omitempty"`  // the base ID a gateway had before it was given another one, by its own ID
+	Reports  bool              `json:"reports,omitempty"` // they may go out by themselves, see send.go …
+	Contact  string            `json:"contact,omitempty"` // … and whom to answer then
 }
 
 // candidate is a sender that is no device yet.
@@ -112,9 +114,17 @@ type hub struct {
 	down   []*keyDown // keys that are down, see touch.go
 	leaves bool       // … and from now on none goes down, for the addon ends
 
-	double doubled           // another gateway sends with the IDs of this one, see swap.go
-	diary  diary             // what was heard and sent of late, see support.go
-	called map[string]uint32 // the names that devices have had since the start, by their IDs, and the gateway's hosts, 0
+	double  doubled           // another gateway sends with the IDs of this one, see swap.go
+	called  map[string]uint32 // the names that devices have had since the start, by their IDs, and the gateway's hosts, 0
+	diary   diary             // what was heard and sent of late, see support.go
+	demands demands           // … and what was ordered
+	noting  *demand           // the call at hand, nil: none that changes something
+	attempt *attempt          // the last telegram somebody wanted to try, see try.go
+	crash   *crash            // how the addon ended before this start, nil: as it should
+
+	parcel   *parcel     // the last report that was to go to the makers of the addon since the start, see send.go
+	sent     sentReports // … and what is kept of those that were taken
+	troubles [][2]string // what one that goes by itself will be about: whose trouble it is, and what
 }
 
 const devicesFormat = 2
@@ -172,6 +182,9 @@ func newHub(dir, state, memory string, clock clock) (*hub, error) {
 		return nil, fmt.Errorf("read keys: %w", err)
 	}
 	h.loadValues()
+	if err := readJSON(h.sentPath(), &h.sent); err != nil && !os.IsNotExist(err) {
+		log.Printf("which reports were sent cannot be read: %v", err)
+	}
 	h.call()
 	return h, nil
 }
@@ -524,8 +537,8 @@ func parseSender(s string) (uint32, error) {
 }
 
 // addDevice takes a device. Something that never sends has no ID to be known by: it gets the one the addon sends to it with, and
-// sender is 0 then. With the hub's lock.
-func (h *hub) addDevice(sender uint32, profile, name string) error {
+// sender is 0 then. came says how it got here. With the hub's lock.
+func (h *hub) addDevice(sender uint32, profile, name, came string) error {
 	if err := h.occupied(sender); err != nil {
 		return err
 	}
@@ -535,7 +548,7 @@ func (h *hub) addDevice(sender uint32, profile, name string) error {
 	if err := checkName(name); err != nil {
 		return err
 	}
-	s := storedDevice{Sender: sender, Profile: strings.ToUpper(strings.TrimSpace(profile)), Name: name}
+	s := storedDevice{Sender: sender, Profile: strings.ToUpper(strings.TrimSpace(profile)), Name: name, Came: came, Since: h.clock.Now()}
 	highest := h.offset
 	if p := findProfile(s.Profile); sender == 0 && p != nil && p.alone() {
 		if err := h.missing(); err != nil {
@@ -546,7 +559,7 @@ func (h *hub) addDevice(sender uint32, profile, name string) error {
 			return err
 		}
 		sender = h.module.Base + uint32(free)
-		s.Sender, s.As, h.offset = sender, sender, max(h.offset, free)
+		s.Sender, s.As, s.Learned, h.offset = sender, sender, learnedNothing, max(h.offset, free)
 	}
 	if c := h.candidates[sender]; c.Maker > 0 {
 		s.Maker = c.Maker

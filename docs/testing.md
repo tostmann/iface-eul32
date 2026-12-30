@@ -30,6 +30,8 @@ Take one device at a time.
 
 ## What to report
 
-Make the report right after a trial that went wrong: under “If something does not work” on the settings page, as an administrator. Then open an [issue](https://github.com/tostmann/iface-eul32/issues/new/choose); the form asks for the rest: maker and model of the device, the profile you chose, what worked and what did not, and the report as a file.
+Right after a trial, best while you still know what happened: open “If something does not work” on the settings page, as an administrator. Write down there what worked and what did not, choose the device, enter its maker and model, and press “Send the report to busware.de”. **Please do that if everything works, too.** If you would like an answer, say where we can reach you.
 
-IDs, names and addresses are replaced by numbers in the report, and keys are left out. What stays is the first byte of each ID, which kinds of devices you have, and what they sent when, for instance that a door was opened. Read it before you pass it on.
+If you would rather have others read along, open an [issue](https://github.com/tostmann/iface-eul32/issues/new/choose). The form there asks for the same, and takes the report as a file.
+
+IDs, names and addresses are replaced by numbers in the report, and keys are left out. What stays is the first byte of each ID, which kinds of devices you have, and what they sent when, for instance that a door was opened. “Show the report” lets you read it first. [More about the report](guide.md#the-report)

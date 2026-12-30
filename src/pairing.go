@@ -3,8 +3,10 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -90,7 +92,7 @@ func (h *hub) introduce(r Radio, sealed bool) bool {
 		delete(h.promised, as)
 		if err == nil && code == teachYes {
 			if d == nil {
-				err = h.addDevice(r.SenderID, who.Profile, "")
+				err = h.addDevice(r.SenderID, who.Profile, "", cameByPairing)
 			}
 			if d = h.speaker(r.SenderID); d != nil && (universal || sleeps) && !sealed {
 				h.taught(d, as, who.Maker)
@@ -140,6 +142,11 @@ func (h *hub) introduce(r Radio, sealed bool) bool {
 // greeted notes what became of a device that wanted to be paired. With the hub's lock.
 func (h *hub) greeted(g guest) {
 	log.Printf("pairing: %s %s: %s", senderLabel(g.Sender), g.Profile, g.Result)
+	if strings.HasPrefix(g.Result, "not paired") || g.Profile != "" && findProfile(g.Profile) == nil {
+		h.trouble("pairing "+senderLabel(g.Sender), fmt.Sprintf("pairing: %s %s: %s", senderLabel(g.Sender), g.Profile, g.Result))
+	} else {
+		h.works("pairing " + senderLabel(g.Sender))
+	}
 	if h.pairing() {
 		h.guests = append(h.guests, g)
 		h.guests = h.guests[max(0, len(h.guests)-mostGuests):]
@@ -166,7 +173,8 @@ func (h *hub) idFor(d *device) (uint32, error) {
 // taught notes whom a device obeys now, and who has made it. A little later it gets its settings: those the user has stored in it
 // before, and when a meter reports, for no meter does so by itself in the same way. With the hub's lock.
 func (h *hub) taught(d *device, as uint32, maker int) {
-	if maker = max(maker, 0); d.As != as || maker != 0 && d.Maker != maker {
+	if maker = max(maker, 0); d.As != as || maker != 0 && d.Maker != maker || d.Learned != learnedPaired {
+		d.Learned, d.Since = learnedPaired, h.clock.Now()
 		if d.As = as; maker != 0 {
 			d.Maker = maker
 		}

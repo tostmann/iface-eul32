@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- The report can be sent to us with one button, together with what you write about it. If you switch that on, the add-on also sends it by itself when something goes wrong. Nothing is sent before you do one or the other
+- The report has the orders of openccu-lite too, also those that were refused, and says how each device came to know the gateway and whether it was seen to follow an order
+- “Try a telegram” lets a device have a telegram that we name, and shows what it answers
+- The settings page said of actuators that were added by hand that they obey the ID of the gateway. Now it says that this ID is sent to them, and whether they were taught it
+- If the add-on crashes, the next report says where
+
 ## 0.1.0-beta.3
 
 - Devices and their channels can get another name on the settings page. It shows the names that openccu-lite has, also those that somebody gave elsewhere

@@ -12,7 +12,7 @@ case "$1" in
     rm -f "$R/pid" ;;
   init) ;;
   restart) "$0" stop; "$0" start ;;
-  info) echo "Info: EnOcean devices through a gateway on USB or in the network"; echo "Name: EnOcean"; echo "Version: 0.1.0-beta.3"; echo "Operations: uninstall restart"; echo "Config-Url: /addons/$I/settings.ccc" ;;
+  info) echo "Info: EnOcean devices through a gateway on USB or in the network"; echo "Name: EnOcean"; echo "Version: 0.1.0-beta.4"; echo "Operations: uninstall restart"; echo "Config-Url: /addons/$I/settings.ccc" ;;
   uninstall) "$0" stop; rm -rf "$D" "$C/addons/$I" "$C/addons/www/$I" "$C/rc.d/$I" "$R" ;;
   *) echo "usage: $0 start|stop|init|restart|info|uninstall" >&2; exit 1 ;;
 esac

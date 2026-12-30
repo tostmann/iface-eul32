@@ -194,7 +194,23 @@ Geräte, die mit Smart Acknowledge angelernt sind, etwa manche Heizkörperventil
 | Ein Rollladen hält nicht, wo er soll | Die Laufzeiten prüfen. Dann einmal ganz hinauffahren. |
 | Ein Heizkörperventil tut nichts | Es hört nur zu, nachdem es sich gemeldet hat. Eine Meldung abwarten oder seine Taste drücken. |
 
-**Der Bericht.** Ein Administrator findet ihn unter „If something does not work“, solange nicht angelernt wird: wie es dem Gateway und den Geräten geht, was zuletzt gehört und gesendet wurde, und das Ende des Protokolls. Nummern und Namen sind darin durch Zahlen ersetzt, nur das erste Byte einer Nummer bleibt, und Schlüssel fehlen. Lesen, als Datei speichern und an ein [Issue](https://github.com/tostmann/iface-eul32/issues) hängen, gern auf Deutsch. Bald tun: Er reicht höchstens 1000 Telegramme zurück und nie weiter als bis zum letzten Start des Add-ons.
+### Der Bericht
+
+Darin steht, wie es dem Gateway und den Geräten geht, was zuletzt befohlen, gehört und gesendet wurde, und das Ende des Protokolls. Nummern und Namen sind durch Zahlen ersetzt, nur das erste Byte einer Nummer bleibt, und Schlüssel fehlen. Ein Administrator findet ihn auf der Einstellungsseite unter „If something does not work“, solange nicht angelernt wird. Am besten gleich weitergeben, wenn etwas schiefging: Er reicht höchstens 1000 Telegramme zurück und nie weiter als bis zum letzten Start des Add-ons.
+
+**An uns schicken:** aufschreiben, was Sie getan haben und was geschah, gern auf Deutsch, das Gerät auswählen und „Send the report to busware.de“ drücken. Wer eine Antwort möchte, schreibt dazu, wo wir ihn erreichen. Die Seite zeigt danach die Nummer des Berichts. Bitte nennen, wenn Sie irgendwo darüber schreiben, etwa in einem [Issue](https://github.com/tostmann/iface-eul32/issues).
+
+![Unter „If something does not work“ die Felder „What is wrong“, „With which device“, „Its maker and model“ und „Whom to answer“, darunter der Knopf „Send the report to busware.de“](img/de/report.png)
+
+Das Add-on ist von busware. Dorthin geht der Bericht über eine verschlüsselte Verbindung, mit dem, was Sie eingetragen haben, und sonst nichts. Er dient nur der Fehlersuche. Der Bericht selbst wird nach 90 Tagen gelöscht; in unseren Notizen zum Fehler können Auszüge daraus stehen. Von welcher Internetadresse er kam, wird nicht gespeichert.
+
+**Vom Add-on schicken lassen:** „Send it by itself“ öffnen und einschalten. Derselbe Bericht geht dann hinaus, wenn ein Gerät nicht tut, was es soll, wenn sich eines nicht anlernen lässt und wenn das Add-on abgestürzt ist: ein paar Minuten danach und höchstens einmal am Tag. Das ist aus, bis Sie es einschalten, und lässt sich jederzeit wieder ausschalten.
+
+**Selbst weitergeben:** „Save it as a file“, lesen und an ein [Issue](https://github.com/tostmann/iface-eul32/issues) hängen. Dort kann ihn jeder lesen.
+
+### Ein Telegramm, das wir nennen
+
+Manchmal findet sich ein Fehler am schnellsten, wenn ein Gerät ein bestimmtes Telegramm bekommt. Bitten wir darum, trägt es ein Administrator beim Gerät unter „Try a telegram“ ein. Es geht nur an dieses Gerät, außer es ist eine Taste oder ein Kontakt: Die hört jeder, der sie gelernt hat. Die Seite zeigt dann, was das Gerät binnen zehn Sekunden antwortet. Sagen Sie uns, was es getan hat. Ein Heizkörperventil oder Raumbediengerät bekommt das Telegramm, wenn es sich das nächste Mal meldet.
 
 ## 10. Grenzen
 

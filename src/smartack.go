@@ -170,7 +170,7 @@ func (h *hub) applies(event []byte) (answer []byte, then func()) {
 		if code == applicantTaken {
 			d, err := h.speaker(sender), error(nil)
 			if d == nil {
-				err = h.addDevice(sender, who, "")
+				err = h.addDevice(sender, who, "", cameByPairing)
 			}
 			if d = h.speaker(sender); d != nil {
 				h.taught(d, h.module.Chip, maker)

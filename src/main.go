@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const version = "0.1.0-beta.3"
+const version = "0.1.0-beta.4"
 
 // iface-eul32 [settings directory [directory of what may be lost [directory in memory]]]
 func main() {
@@ -55,6 +55,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if memory != "" {
+		h.crash = watchCrashes(memory)
+	}
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGTERM, syscall.SIGINT) // before anything runs that has to be ended properly
 	reconfigure := make(chan string, 1)
@@ -73,6 +76,9 @@ func main() {
 	restDone.Go(func() { h.alive(rest) })
 	h.watch()
 	h.mu.Lock()
+	if h.crash != nil {
+		h.trouble("", "the addon has crashed")
+	}
 	for _, d := range h.devices { // before anybody can give one another name
 		h.name(d)
 	}

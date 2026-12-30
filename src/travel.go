@@ -643,7 +643,10 @@ func (h *hub) arrives(d *device, w *wish) {
 		}
 	}
 	if m.ride.last || !h.plan(d, w.ch, m) {
-		h.drop(d, w)
+		if sure && d.Heard.After(w.began) {
+			h.follows(d)
+		}
+		h.over(d, w, m.ended(sure))
 		return
 	}
 	w.sent = 0

@@ -477,7 +477,7 @@ func (h *hub) tells(r Radio, now time.Time) {
 			result = "paired once more"
 		} else if o.rocker {
 			result = "paired"
-			if err := h.addDevice(r.SenderID, secureRocker, ""); err != nil {
+			if err := h.addDevice(r.SenderID, secureRocker, "", cameByPairing); err != nil {
 				result = "not paired: " + err.Error()
 			}
 		}

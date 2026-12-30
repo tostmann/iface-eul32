@@ -144,6 +144,19 @@ type movement struct {
 	stray  bool // it goes on though it was to stop, and that stands in the log
 }
 
+// ended says for the report how a movement ended; sure: the blind itself has said where it stands.
+func (m *movement) ended(sure bool) string {
+	switch {
+	case m.halt && sure:
+		return "it stands"
+	case m.halt:
+		return "it should stand"
+	case sure:
+		return "it is there"
+	}
+	return "it should be there"
+}
+
 // hasSetOff says that it stands where it can have got to since the order went out, on its way and not too far. Then it has obeyed, and is
 // there, or somebody has stopped it before the first look, or sent it on to the end. Whoever has moved it before the order, and the order
 // got lost, would rarely have left it just there. That only its slats stand otherwise says nothing: many a hand turns just those.
@@ -538,6 +551,8 @@ func (h *hub) observe(d *device, ch int, was place, list []reading) {
 	}
 	if strays && m.obeyed && !(m.halt && alike(now.level, m.seen.level)) { // so somebody has sent it there since. As long as only its slats turn there is no saying where it goes
 		*m = movement{to: nowhere, watched: true, from: now, at: at, looks: m.looks, direction: m.direction, bit: m.bit}
+		h.became(w, "somebody at the device has decided otherwise")
+		w.by = nil
 		w.began = at
 	}
 	m.obeyed = m.obeyed || m.rests || nearer > 0.005
@@ -548,7 +563,10 @@ func (h *hub) observe(d *device, ch int, was place, list []reading) {
 		h.failed(d, w, "it is locked")
 		return
 	case m.rests && m.still > 1 && (m.proved || !m.halt && len(m.goals) == 0):
-		h.drop(d, w)
+		if m.went && !m.watched {
+			h.follows(d)
+		}
+		h.over(d, w, m.ended(true))
 		return
 	case at.Sub(w.began) > longestRun || blank && at.Sub(w.began) > blankRun:
 		h.failed(d, w, "nobody knows where it stands")

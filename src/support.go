@@ -21,6 +21,7 @@ import (
 // telegram that could carry one only the length is shown.
 
 const (
+	shortTime   = "01-02 15:04:05.000"
 	mostEntries = 1000 // telegrams: a house with twenty sensors sends about as many in half a day
 	mostLines   = 200  // of the log
 )
@@ -109,6 +110,23 @@ func (y *diary) goes(o *order, packet []byte, at time.Time) (e *entry, note stri
 	return y.write(r, id, true, at), note
 }
 
+// count is how many entries there have been so far.
+func (y *diary) count() int {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	return y.all
+}
+
+// since are the entries after the first so many, as far as they are still there.
+func (y *diary) since(from int) (out []entry) {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	for i := max(from, y.all-mostEntries, 0); i < y.all; i++ {
+		out = append(out, *y.entries[i%mostEntries])
+	}
+	return out
+}
+
 // tail keeps the end of the log.
 type tail struct {
 	mu    sync.Mutex
@@ -173,6 +191,17 @@ func (a *aliases) masked(s string) string {
 	})
 }
 
+// entry is a telegram as it stands in the report.
+func (a *aliases) entry(e entry) string {
+	way, dbm := "<", ""
+	if e.sent {
+		way = ">"
+	} else if e.dbm != 0 {
+		dbm = fmt.Sprintf("%d dBm ", e.dbm)
+	}
+	return fmt.Sprintf("%s %s %-8s %02X %s [%02X] %s%s", e.at.Format(shortTime), way, a.alias(e.id), e.rorg, e.data, e.status, dbm, a.masked(e.note))
+}
+
 // call notes what the devices and the gateway's host are called now: the log may speak of them when they are gone. With the hub's lock.
 func (h *hub) call() {
 	for _, d := range h.devices {
@@ -227,8 +256,8 @@ func system() string {
 	return fmt.Sprintf("openccu-lite %s (%s)", is["LITE"], is["PLATFORM"])
 }
 
-// told is the report. With the hub's lock.
-func (h *hub) told() string {
+// told is the report, with the letter if it is sent. With the hub's lock.
+func (h *hub) told(l *letter) string {
 	now, devices := h.clock.Now(), h.sorted()
 	a := h.aliases(devices)
 	var b strings.Builder
@@ -246,18 +275,17 @@ func (h *hub) told() string {
 		return "no"
 	}
 
-	y := &h.diary
+	entries, y := h.diary.since(0), &h.diary
 	y.mu.Lock()
-	entries := []entry{}
-	for i := max(0, y.all-mostEntries); i < y.all; i++ {
-		entries = append(entries, *y.entries[i%mostEntries])
-	}
 	heard, sent, first := y.heard, y.sent, y.first
 	y.mu.Unlock()
 
 	line("iface-eul32 %s, %s/%s, %s", version, runtime.GOOS, runtime.GOARCH, system())
 	line("Written %s", now.Format("2006-01-02 15:04:05 -0700"))
 	line("It shows what the devices did and when, so read it before you pass it on. IDs and names are numbers: #1 is the first device, ?1 somebody who is no device here, with the first byte of the ID.")
+	if l != nil {
+		line("%s", strings.Join(l.lines(a), "\n"))
+	}
 	line("\nGATEWAY")
 	kind := "a serial port"
 	if strings.HasPrefix(h.config.Endpoint, "tcp://") {
@@ -292,15 +320,18 @@ func (h *hub) told() string {
 		}
 		line("   %s, manufacturer %d, heard %s, may be silent for %s", number, d.Maker, ago(d.Heard), d.patience().Round(time.Second))
 		line("   unreachable: %s, was so and nobody has confirmed it: %s", yes(d.is("UNREACH")), yes(d.is("STICKY_UNREACH")))
-		if d.As != 0 {
-			obeys := "another gateway"
-			switch {
-			case h.module.sends(d.As):
-				obeys = fmt.Sprintf("the gateway's base ID + %d", d.As-h.module.Base)
-			case d.As == h.module.Chip:
-				obeys = "the gateway's own ID"
+		if d.p.sends() {
+			line("   %s; %s", d.origin(), h.sentWith(d))
+			if d.valve != nil || d.panel != nil {
+				line("   answers to its reports: %d sent, %d were too late", d.replies.sent, d.replies.late)
+			} else if d.p.virtual() { // others obey it
+			} else if d.obeyed.IsZero() {
+				line("   it was not seen to follow an order since the addon started")
+			} else {
+				line("   it has followed an order, last %s", ago(d.obeyed))
 			}
-			line("   obeys %s", obeys)
+		} else {
+			line("   %s", d.origin())
 		}
 		if k := h.bonds[d.radio()]; k != nil {
 			line("   encrypts: %s, is sent encrypted telegrams: %s", yes(k.locked()), yes(k.Out.Key != nil))
@@ -331,15 +362,28 @@ func (h *hub) told() string {
 		line("a device with the profile %s cannot be used: %s", u.Profile, a.masked(u.why))
 	}
 
+	line("\nORDERS, by openccu-lite and on the settings page")
+	for _, x := range h.demands.last() {
+		who, answer := "", x.answer
+		if x.id != 0 {
+			who = a.alias(x.id) + " "
+		}
+		if answer == "" {
+			answer = "no answer yet"
+		}
+		line("%s %s%s: %s%s", x.at.Format(shortTime), who, a.masked(x.what), a.masked(answer), a.masked(x.then))
+	}
+
 	line("\nTELEGRAMS, < heard, > sent")
 	for _, e := range entries {
-		way, dbm := "<", ""
-		if e.sent {
-			way = ">"
-		} else if e.dbm != 0 {
-			dbm = fmt.Sprintf("%d dBm ", e.dbm)
+		line("%s", a.entry(e))
+	}
+
+	if h.crash != nil {
+		line("\nCRASH before this start, %s", h.crash.at.Format("2006-01-02 15:04:05"))
+		for _, s := range h.crash.lines() {
+			line("%s", a.masked(s))
 		}
-		line("%s %s %-8s %02X %s [%02X] %s%s", e.at.Format("01-02 15:04:05.000"), way, a.alias(e.id), e.rorg, e.data, e.status, dbm, a.masked(e.note))
 	}
 
 	line("\nLOG")

@@ -194,7 +194,23 @@ Devices that were paired with Smart Acknowledge, such as some radiator valves, k
 | A blind does not stop where it should | Check the times it takes. Then let it go all the way up once. |
 | A radiator valve does nothing | It listens only after it has reported. Wait for one report, or press its key. |
 
-**The report.** An administrator finds it under “If something does not work”, while no pairing is running: how the gateway and the devices are, what was heard and sent of late, and the end of the log. IDs and names are replaced by numbers, only the first byte of an ID stays, and keys are left out. Read it, save it as a file, and attach it to an [issue](https://github.com/tostmann/iface-eul32/issues). Do that soon: the report goes back 1000 telegrams at most, and not beyond the last start of the add-on.
+### The report
+
+It says how the gateway and the devices are, what was ordered, heard and sent of late, and what the end of the log is. IDs and names are replaced by numbers, only the first byte of an ID stays, and keys are left out. An administrator finds it on the settings page under “If something does not work”, while no pairing is running. Pass it on soon after something went wrong: it goes back 1000 telegrams at most, and not beyond the last start of the add-on.
+
+**Send it to us:** write down what you have done and what happened, choose the device, and press “Send the report to busware.de”. If you would like an answer, say where we can reach you. The page then shows the number of the report. Name it if you write about it, for example in an [issue](https://github.com/tostmann/iface-eul32/issues).
+
+![Under “If something does not work” the fields “What is wrong”, “With which device”, “Its maker and model” and “Whom to answer”, and below them the button “Send the report to busware.de”](img/en/report.png)
+
+busware makes this add-on. The report goes there over an encrypted connection, together with what you have entered and nothing else. It is used to find the fault. The report itself is deleted after 90 days; our notes on the fault may quote from it. From which internet address it came is not stored.
+
+**Let the add-on send it:** open “Send it by itself” and switch that on. The same report then goes out when a device does not do what it was told, when one cannot be paired, and when the add-on has crashed: a few minutes later, and once a day at most. It is off until you switch it on, and you can switch it off again at any time.
+
+**Pass it on yourself:** “Save it as a file”, read it, and attach it to an [issue](https://github.com/tostmann/iface-eul32/issues). There everybody can read it.
+
+### A telegram we name
+
+Sometimes the quickest way to find a fault is to let a device have a certain telegram. If we ask you for that, an administrator enters it at the device under “Try a telegram”. It goes to this device only, unless it is a key or a contact: those speak to everybody who has learned them. The page then shows what the device answers within ten seconds. Tell us what the device did. A radiator valve or a room panel gets the telegram when it reports next.
 
 ## 10. Limits
 

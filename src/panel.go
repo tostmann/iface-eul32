@@ -264,6 +264,13 @@ func (h *hub) attend(d *device, t telegram, data []byte, now time.Time) {
 	if d.As == 0 {
 		return
 	}
+	patience := slotWait
+	if d.As == h.module.Chip { // it comes for its answer
+		patience = fetchesAfter
+	}
+	if h.answersWith(d, patience) {
+		return
+	}
 	rest := d.p.first("rest")
 	silence, _ := rest.bytes()
 	echo := rest != nil && bytes.Equal(data, silence) && now.Sub(p.at) < slotOver // it says that it has heard the last one
@@ -288,10 +295,6 @@ func (h *hub) attend(d *device, t telegram, data []byte, now time.Time) {
 		if w := p.Wants[key]; w != nil && answer.For == "tell" {
 			wants[key] = w
 		}
-	}
-	patience := slotWait
-	if d.As == h.module.Chip { // it comes for its answer
-		patience = fetchesAfter
 	}
 	p.last, p.at = answer, now
 	if _, err := h.transmit(d, answer, content, rankAnswer, d.Address+":answer", patience, func(err error) {

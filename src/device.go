@@ -53,9 +53,12 @@ type storedDevice struct {
 	Name     string         `json:"name"`            // the last one given here; the user may have given another in openccu-lite
 	Named    bool           `json:"named,omitempty"` // it is in the system's metadata
 	Repeated int            `json:"channels,omitempty"`
-	As       uint32         `json:"as,omitempty"`    // the ID the addon sends to it with: it obeys no other
-	Maker    int            `json:"maker,omitempty"` // the number of its manufacturer, 0: unknown
-	Room     string         `json:"room,omitempty"`  // the channel whose thermometer a valve goes by
+	As       uint32         `json:"as,omitempty"`      // the ID the addon sends to it with: it obeys no other
+	Maker    int            `json:"maker,omitempty"`   // the number of its manufacturer, 0: unknown
+	Room     string         `json:"room,omitempty"`    // the channel whose thermometer a valve goes by
+	Came     string         `json:"came,omitempty"`    // how it came here, see origin.go; "": before 0.1.0-beta.4 nobody noted that
+	Learned  string         `json:"learned,omitempty"` // why it should know the ID in As …
+	Since    time.Time      `json:"since,omitzero"`    // … and since when, or since when it is here
 	Settings map[string]any `json:"settings,omitempty"`
 }
 
@@ -104,6 +107,7 @@ type device struct {
 	levels     int                      // a dimmer: 1 it says how bright it is, -1 it says only that it is on, 0 nobody knows yet
 	round      time.Duration            // how often it is asked
 	cut        bool                     // it counts as unreachable because the gateway is away
+	obeyed     time.Time                // it has followed an order, zero: not since the addon started
 }
 
 // arrival is a telegram heard just now, to tell its repetitions.

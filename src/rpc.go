@@ -28,7 +28,7 @@ var methods = []string{"init", "ping", "listDevices", "getDeviceDescription", "g
 	"setInstallMode", "getInstallMode",
 	"reportValueUsage", "system.listMethods", "system.multicall", "eul32.status", "eul32.configure",
 	"eul32.candidates", "eul32.devices", "eul32.add", "eul32.set", "eul32.remove", "eul32.teach", "eul32.offset", "eul32.room", "eul32.key", "eul32.encrypt", "eul32.base",
-	"eul32.replace", "eul32.rename", "eul32.report"}
+	"eul32.replace", "eul32.rename", "eul32.report", "eul32.try", "eul32.tried", "eul32.send", "eul32.reports"}
 
 // injecting lets eul32.inject put telegrams in as if the gateway had heard them.
 var injecting = os.Getenv("EUL32_TEST") == "1"
@@ -72,7 +72,8 @@ func (h *hub) find(address string) (*device, int, error) {
 	return nil, 0, &Fault{-2, "unknown device"}
 }
 
-func (h *hub) do(method string, p A) (any, error) {
+// act does what a call wants. With the hub's lock.
+func (h *hub) act(method string, p A) (any, error) {
 	address := strArg(p, 0)
 	fail := func(err error) (any, error) {
 		if f, ok := err.(*Fault); ok {
@@ -220,7 +221,7 @@ func (h *hub) do(method string, p A) (any, error) {
 		return M{"version": version, "interface": ifaceName, "endpoint": h.config.Endpoint,
 			"connected": h.connected, "connecting": h.connecting, "transport": h.transportState, "devices": len(h.devices),
 			"candidates": len(h.candidates), "module": h.module.Name, "base": h.module.label(), "keys": h.module.Keys, "mailboxes": !h.mailless, "airtime": h.airUsed(), "pairing": h.left(), "guests": h.invited(),
-			"swap": h.swapped(), "double": h.doubles()}, nil
+			"swap": h.swapped(), "double": h.doubles(), "report": h.posted()}, nil
 	case "eul32.configure":
 		endpoint, before := strArg(p, 0), h.config.Endpoint
 		if err := checkEndpoint(endpoint); err != nil {
@@ -245,7 +246,29 @@ func (h *hub) do(method string, p A) (any, error) {
 		}
 		return M{"endpoint": h.config.Endpoint}, nil
 	case "eul32.report":
-		return h.told(), nil
+		return h.told(nil), nil
+	case "eul32.send": // the report to the makers of the addon: with which device something is wrong, "" with none, what, its maker and model, and whom to answer
+		l := &letter{what: strArg(p, 1), model: strArg(p, 2), contact: strArg(p, 3)}
+		if address != "" {
+			d, _, err := h.find(address)
+			if err != nil {
+				return nil, err
+			}
+			l.about = d
+		}
+		number, err := h.passOn(l)
+		if err != nil {
+			return fail(err)
+		}
+		return number, nil
+	case "eul32.reports": // whether they go out by themselves when something goes wrong, and whom to answer then
+		if len(p) == 0 || p[0] != true && p[0] != false {
+			return nil, &Fault{-1, "on or off?"}
+		}
+		if err := h.allow(p[0] == true, strArg(p, 1)); err != nil {
+			return fail(err)
+		}
+		return "", nil
 	case "eul32.candidates":
 		return h.strangers(), nil
 	case "eul32.devices":
@@ -306,6 +329,18 @@ func (h *hub) do(method string, p A) (any, error) {
 			return fail(err)
 		}
 		return v, nil
+	case "eul32.try": // a telegram that somebody has named, like A5 01 00 00 09
+		d, _, err := h.find(address)
+		if err != nil {
+			return nil, err
+		}
+		v, err := h.try(d, strArg(p, 1))
+		if err != nil {
+			return fail(err)
+		}
+		return v, nil
+	case "eul32.tried":
+		return h.tried(), nil
 	case "eul32.encrypt": // tells it a key and encrypts what goes to it, or does not any more
 		d, _, err := h.find(address)
 		if err != nil {
@@ -348,7 +383,9 @@ func (h *hub) do(method string, p A) (any, error) {
 		case !ok || n < 0 || n >= allOffsets:
 			err = fmt.Errorf("0 to %d", allOffsets-1)
 		default:
-			err = h.sendAs(d, n)
+			if err = h.sendAs(d, n); err == nil {
+				h.learns(d, learnedEntered)
+			}
 		}
 		if err != nil {
 			return fail(err)
@@ -390,7 +427,7 @@ func (h *hub) do(method string, p A) (any, error) {
 			sender, err = 0, nil // it never says who it is
 		}
 		if err == nil && method == "eul32.add" {
-			if err = h.addDevice(sender, strArg(p, 1), strArg(p, 2)); err == nil && sender != 0 {
+			if err = h.addDevice(sender, strArg(p, 1), strArg(p, 2), cameByHand); err == nil && sender != 0 {
 				h.askFor(h.devices[sender], -1)
 			}
 		} else if err == nil {
@@ -483,7 +520,7 @@ func (h *hub) advice(d *device) string {
 	case d.p.timed() && d.Channels[1].Type == "BLIND" && (d.takes(1, goesUp) == 0 || d.takes(1, goesDown) == 0):
 		return "Enter how long it takes all the way up and down. Until then it can only be sent to the ends, and 50 % stands for somewhere in between."
 	case d.accounts[1] != nil && d.accounts[1].guess:
-		return "Where it stands is only a guess: the gateway went away just when something was sent, or the system stopped without notice, and nobody knows what the blind has done then. Once it has been all the way up or down this is over."
+		return "Where it stands is only a guess: a telegram was tried here, or the gateway went away just when something was sent, or the system stopped without notice, and nobody knows what the blind has done then. Once it has been all the way up or down this is over."
 	case d.p.timed() && d.Heard.IsZero() && strings.HasPrefix(d.Profile, "ELTAKO-"):
 		return "It has never sent anything. What stands here is what it was told. Eltako supplies actuators such as the FSR61NP and the FSR71NP with their confirmation telegrams switched off; the manual tells how to switch them on at the device." + number
 	case d.p.timed() && d.Heard.IsZero() && len(d.p.Cases) > 0 && !d.p.virtual():
@@ -547,7 +584,7 @@ func (h *hub) listed() A {
 		m := M{"address": d.Address, "sender": senderLabel(d.radio()), "name": d.Name, "profile": d.Profile, "title": d.p.Title,
 			"room": d.Room, "rooms": rooms, "measures": d.Channels[min(1, len(d.Channels)-1)].find("INTERNAL_TEMPERATURE") != nil,
 			"heard": stamp(d.Heard), "unreachable": d.is("UNREACH"), "patience": silence, "asked": d.p.answers(), "advice": h.advice(d), "values": values, "settings": settings,
-			"obeys": d.obeys(), "teach": d.p.first("teach") != nil, "learn": d.p.first("learn") != nil && d.As != 0}
+			"obeys": d.obeys(), "foreign": h.module.Base != 0 && !h.module.sends(d.As), "knows": h.obeysIt(d), "try": d.p.sends(), "teach": d.p.first("teach") != nil, "learn": d.p.first("learn") != nil && d.As != 0}
 		echo := A{}
 		for _, number := range d.echo {
 			echo = append(echo, senderLabel(number))

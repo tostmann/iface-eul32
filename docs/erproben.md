@@ -30,6 +30,8 @@ Ein Gerät nach dem anderen.
 
 ## Was zu melden ist
 
-Den Bericht gleich nach einem missglückten Versuch erzeugen: als Administrator auf der Einstellungsseite unter „If something does not work“. Dann ein [Issue](https://github.com/tostmann/iface-eul32/issues/new/choose) öffnen, gern auf Deutsch. Das Formular fragt nach dem Rest: Hersteller und Modell, das gewählte Profil, was ging und was nicht, und der Bericht als Datei.
+Gleich nach einem Versuch, solange noch klar ist, was geschah: als Administrator auf der Einstellungsseite „If something does not work“ öffnen. Dort aufschreiben, was ging und was nicht, gern auf Deutsch, das Gerät auswählen, Hersteller und Modell eintragen und „Send the report to busware.de“ drücken. **Bitte auch, wenn alles geht.** Wer eine Antwort möchte, schreibt dazu, wo wir ihn erreichen.
 
-Nummern, Namen und Adressen sind im Bericht durch Zahlen ersetzt, Schlüssel fehlen. Was bleibt: das erste Byte jeder Nummer, welche Arten von Geräten es gibt und was sie wann gesendet haben, etwa dass eine Tür aufging. Vor dem Weitergeben lesen.
+Wer lieber will, dass andere mitlesen, öffnet ein [Issue](https://github.com/tostmann/iface-eul32/issues/new/choose). Das Formular dort fragt nach demselben und nimmt den Bericht als Datei.
+
+Nummern, Namen und Adressen sind im Bericht durch Zahlen ersetzt, Schlüssel fehlen. Was bleibt: das erste Byte jeder Nummer, welche Arten von Geräten es gibt und was sie wann gesendet haben, etwa dass eine Tür aufging. „Show the report“ zeigt ihn vorher. [Mehr zum Bericht](anleitung.md#der-bericht)

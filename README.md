@@ -20,7 +20,8 @@ Deutsch: [Anleitung mit Bildern](docs/anleitung.md) · [Geräte erproben](docs/e
 - Plays a rocker switch or a window contact for whatever learns only those.
 - Shows what a device reports, not only what it was told. Where a device reports nothing, it shows what was ordered or calculated. An order without a confirmation goes out again, and a device that does not answer is reported as unreachable.
 - Lets another device take the place of a broken one, and a new gateway the place of the old one, without setting everything up again.
-- Has a page of its own to pair, name and set the devices. Apart from openccu-lite itself it only connects to the gateway you enter.
+- Has a page of its own to pair, name and set the devices.
+- Connects to openccu-lite itself and to the gateway you enter, and to nothing else unless you send us a report.
 
 [All supported devices](docs/devices.md)
 
@@ -49,7 +50,9 @@ The [guide](docs/guide.md#1-installation) shows this with pictures, and how to s
 
 ## If something does not work
 
-The settings page makes a report that says what was heard and sent of late. IDs and names are replaced by numbers in it, only the first byte of an ID stays, and keys are left out. Please attach it to an [issue](https://github.com/tostmann/iface-eul32/issues).
+Write down on the settings page what is wrong, and press “Send the report to busware.de”. The report says what was ordered, heard and sent of late. IDs and names are replaced by numbers in it, only the first byte of an ID stays, and keys are left out. You can also save it as a file and attach it to an [issue](https://github.com/tostmann/iface-eul32/issues).
+
+If you like, the add-on sends the report by itself when something goes wrong. That is off until you switch it on. [More about the report](docs/guide.md#the-report)
 
 ## Building it
 
